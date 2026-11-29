@@ -61,7 +61,7 @@ spec:
         protocol: TCP
         transport: &noReadTimeout
           respondingTimeouts:
-            # Default 60s caps the whole request body read: cuts long uploads.
+            # Default 60s caps each request's total duration: cuts uploads, downloads, streams and websockets.
             readTimeout: "0s"
       https-public:
         port: 4443

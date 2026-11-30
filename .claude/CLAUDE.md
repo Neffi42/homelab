@@ -69,13 +69,17 @@ HelmRelease, adopting the Helm release created at bootstrap time). Its status we
 impersonated and bound to `flux-web-admin`). That category deliberately has **no `namespace.yaml`** —
 `flux-system` is part of the distribution manifests the operator owns.
 
-Rebuilding the cluster from scratch is three manual steps, then git takes over:
+Rebuilding the cluster from scratch is four manual steps, then git takes over:
 
 1. `helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator -n flux-system --create-namespace`
-2. create the `flux-system` Secret (Forgejo token) — **the one piece of state with no source of
+2. create the `flux-system` Secret (Forgejo token) — one of the **two pieces of state with no source of
    truth in this repo**, no `ExternalSecret` produces it:
    `flux-operator create secret basic-auth flux-system -n flux-system --username=git --password-stdin`
-3. `kubectl apply -f flux/oliver/flux-instance.yaml`
+3. create the `security/bitwarden-access-token` Secret (Bitwarden Secrets Manager machine-account
+   token, the other one): the `bitwarden-secretsmanager` ClusterSecretStore reads it, so every
+   `ExternalSecret` stays unsynced until it exists:
+   `kubectl create namespace security && kubectl -n security create secret generic bitwarden-access-token --from-file=token=/dev/stdin`
+4. `kubectl apply -f flux/oliver/flux-instance.yaml`
 
 ### App directory pattern
 
@@ -239,7 +243,8 @@ Records are derived from HTTPRoutes by two external-dns releases in `apps/oliver
   write, so concurrent writes lose records, and parallel logins exhaust `webserver.api.max_sessions`
   (sessions survive a Pi-hole restart, `webserver.session.restore`).
 
-A record not backed by an HTTPRoute would need a `DNSEndpoint`: the `crd` source and its CRD, neither set up today.
+A record not backed by an HTTPRoute would need a `DNSEndpoint`: the external-dns charts install its CRD, but
+neither release enables the `crd` source today.
 
 ## OpenTofu stacks (tofu-controller)
 

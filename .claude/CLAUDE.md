@@ -146,7 +146,7 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   controller/cainjector, reloader, element-web, plugin-barman-cloud, rclone-s3, mautrix-whatsapp,
   and the kopiur controller (not its webhook). The per-app oauth2-proxy pods (`apps/components/oauth2-proxy`)
   and Miniflux only carry the toleration, no preferred affinity: the scheduler picks either node. **Never** move admission
-  webhooks (cert-manager, external-secrets, kopiur, cnpg-operator, whose webhook runs in-process)
+  webhooks (cert-manager, external-secrets, kopiur, trust-manager, cnpg-operator, whose webhook runs in-process)
   or anything on the ingress/recovery path (Traefik, Flux, CoreDNS) there: with `failurePolicy: Fail`,
   a flaky Pi would block API writes cluster-wide. Default runner jobs land on arm64 normally and on amd64
   during a failover; `docker` (dind) jobs always run on amd64 oliver, so image builds still need an
@@ -156,6 +156,10 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
 - Auth: Kanidm (`apps/oliver/auth/kanidm`) is the OIDC provider; app OAuth2 clients/groups are
   provisioned in the `oauth` tofu stack, not in the app's own Kustomization — adding a new OIDC-integrated
   app means adding a `kanidm_oauth2_basic` + `kanidm_group` there too.
+- Internal TLS: in-cluster certs come from the `internal-ca` ClusterIssuer (`apps/oliver/network/cert-manager/app`).
+  Its public cert reaches other namespaces as ConfigMap `internal-ca` (key `ca.crt`), written by trust-manager's
+  `internal-ca` Bundle (`apps/oliver/network/trust-manager/config`). A new consumer widens that Bundle's
+  `namespaceSelector` and adds `dependsOn: trust-manager-config`; never copy the CA into a ConfigMap by hand.
 - Backups: kopiur (`apps/oliver/storage/kopiur`) backs up PVCs to the `hetzner-1` `ClusterRepository`
   (a Hetzner Storage Box over SFTP) — the sole backup target now; the earlier garage-on-raspberrypi
   repository was decommissioned after repeated HDD read-only-remount incidents. `oliver` has no CSI

@@ -14,5 +14,5 @@ spec:
     caCertificateRefs:
       - group: ""
         kind: ConfigMap
-        name: kanidm-ca-cert
+        name: internal-ca
     hostname: kanidm.auth.svc.cluster.local

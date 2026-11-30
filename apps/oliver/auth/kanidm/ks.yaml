@@ -12,6 +12,7 @@ spec:
   dependsOn:
     - name: local-path
     - name: kopiur-config
+    - name: trust-manager-config
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease

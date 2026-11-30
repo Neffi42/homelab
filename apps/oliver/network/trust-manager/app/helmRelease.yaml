@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/helmrelease-helm-v2beta2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: trust-manager
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: trust-manager
+  values:
+    app:
+      trust:
+        # Bundle secret sources are read from here: where cert-manager keeps internal-ca-key-pair.
+        namespace: network
+    defaultPackage:
+      enabled: false

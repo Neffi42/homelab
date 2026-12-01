@@ -47,6 +47,17 @@ resource "kanidm_person" "bot_oliver" {
   mail        = [var.bot_oliver_mail]
 }
 
+# Policies merge to the smallest auth-expiry, so a longer session must be set on the builtin
+# default group itself. Destroying this removes the account_policy class from idm_all_persons.
+resource "kanidm_account_policy" "all_persons" {
+  group              = "idm_all_persons"
+  authsession_expiry = 604800
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 resource "kanidm_group" "app_admins" {
   name        = "app_admins"
   description = "Administrator team for downstream apps"
@@ -106,8 +117,9 @@ resource "kanidm_group" "opencloud_users" {
 }
 
 # Public: the OpenCloud desktop and mobile apps can't hold a secret and send none (PKCE only).
-# The desktop client also needs `kanidm system oauth2 enable-localhost-redirects opencloud`:
-# the provider has no attribute for it.
+# The desktop client also needs `kanidm system oauth2 enable-localhost-redirects opencloud`
+# and `kanidm system oauth2 set-refresh-token-expiry opencloud 604800`: the provider has no
+# attribute for either.
 resource "kanidm_oauth2_public" "opencloud" {
   name                  = "opencloud"
   displayname           = "OpenCloud"

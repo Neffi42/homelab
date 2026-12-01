@@ -48,7 +48,7 @@ spec:
                 [[ -e automations.yaml ]] || echo "[]" > automations.yaml
                 touch scripts.yaml scenes.yaml
             env:
-              HASS_OIDC_AUTH_VERSION: v1.3.0
+              HASS_OIDC_AUTH_VERSION: v1.4.0
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:

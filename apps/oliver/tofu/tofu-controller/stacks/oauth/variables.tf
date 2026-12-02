@@ -94,6 +94,12 @@ variable "flux_url" {
   default     = "https://flux.neffi.fr/"
 }
 
+variable "immich_url" {
+  description = "Url of the Immich instance"
+  type        = string
+  default     = "https://photos.neffi.fr/"
+}
+
 variable "bitwarden_project_id" {
   description = "Bitwarden Secrets Manager project receiving the OAuth2 client secrets"
   type        = string

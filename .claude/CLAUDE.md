@@ -175,6 +175,16 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   actually pins, not one baked into the image. Consuming a `ClusterRepository`'s credentials from
   another namespace needs `credentialProjection.enabled: true` on the consumer (`SnapshotPolicy`
   *and* `Restore` separately — it's per-object, not inherited).
+- Storage tiers (plan as of 2026-12): the Storage Box is a backup target only, never primary storage.
+  Everything is backed up there except movie files (`jellyfin-config` is, even though it's in `media`).
+  Bulk data (Immich originals, movies) is meant to move to USB HDDs on oliver: one ext4 per disk, no
+  RAID over USB, an immutable (`chattr +i`) mountpoint so an unmounted disk fails closed instead of
+  filling the root disk, a `Retain` StorageClass for backed-up data and a mergerfs pool for movies.
+  Until then Immich (`photos` namespace) lives on `local-path-oliver-ssd`.
+- Immich has its own single-instance cnpg `Cluster` (`immich-db`, in `photos`, not `database`): Immich must be
+  superuser to create/update its untrusted extensions (it refuses to start otherwise), which is not acceptable on the
+  shared `cnpg-cluster`. No barman: Immich's nightly `pg_dumpall` lands in the `immich-data` PVC, which kopiur backs
+  up together with the originals.
 
 ### Reusable Kustomize Components (`apps/components/`)
 

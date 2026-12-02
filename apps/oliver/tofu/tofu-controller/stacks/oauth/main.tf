@@ -116,6 +116,16 @@ resource "kanidm_group" "opencloud_users" {
   ]
 }
 
+resource "kanidm_group" "immich_users" {
+  name        = "immich_users"
+  description = "Immich users"
+
+  members = [
+    kanidm_person.neffi.id,
+    kanidm_person.cla.id,
+  ]
+}
+
 # Public: the OpenCloud desktop and mobile apps can't hold a secret and send none (PKCE only).
 # The desktop client also needs `kanidm system oauth2 enable-localhost-redirects opencloud`
 # and `kanidm system oauth2 set-refresh-token-expiry opencloud 604800`: the provider has no
@@ -392,6 +402,36 @@ resource "kanidm_oauth2_basic" "flux" {
   }
 }
 
+resource "kanidm_oauth2_basic" "immich" {
+  name                  = "immich"
+  displayname           = "Immich"
+  origin                = var.immich_url
+  prefer_short_username = true
+
+  redirect_uris = [
+    "${var.immich_url}auth/login",
+    "${var.immich_url}user-settings",
+    "app.immich:///oauth-callback",
+  ]
+
+  scope_map {
+    group  = kanidm_group.app_admins.id
+    scopes = ["openid", "profile", "email"]
+  }
+
+  scope_map {
+    group  = kanidm_group.immich_users.id
+    scopes = ["openid", "profile", "email"]
+  }
+
+  claim_map {
+    name   = "immich_role"
+    join   = "csv"
+    group  = kanidm_group.app_admins.id
+    values = ["admin"]
+  }
+}
+
 locals {
   oauth2_basic_clients = {
     continuwuity = kanidm_oauth2_basic.continuwuity
@@ -400,6 +440,7 @@ locals {
     flux         = kanidm_oauth2_basic.flux
     forgejo      = kanidm_oauth2_basic.forgejo
     go2rtc       = kanidm_oauth2_basic.go2rtc
+    immich       = kanidm_oauth2_basic.immich
     jellyfin     = kanidm_oauth2_basic.jellyfin
     miniflux     = kanidm_oauth2_basic.miniflux
     readeck      = kanidm_oauth2_basic.readeck
@@ -415,6 +456,7 @@ locals {
     flux         = 1
     forgejo      = 1
     go2rtc       = 1
+    immich       = 1
     jellyfin     = 2
     miniflux     = 1
     readeck      = 1

@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: immich-db
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: local-path
+    - name: cnpg-operator
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: immich-db
+      namespace: photos
+  interval: 1h
+  path: ./apps/oliver/photos/immich/db
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: photos
+  timeout: 5m
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: immich
+  namespace: flux-system
+spec:
+  components:
+    - ../../../../components/kopiur
+    - ../../../../components/app-template
+  dependsOn:
+    - name: local-path
+    - name: kopiur-config
+    - name: kanidm
+    - name: immich-db
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: immich
+      namespace: photos
+    - apiVersion: kopiur.home-operations.com/v1alpha1
+      kind: SnapshotPolicy
+      name: immich-data
+      namespace: photos
+  interval: 1h
+  path: ./apps/oliver/photos/immich/app
+  patches:
+    - patch: |
+        apiVersion: kopiur.home-operations.com/v1alpha1
+        kind: SnapshotPolicy
+        metadata:
+          name: not-used
+        spec:
+          mover:
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+              seccompProfile:
+                type: RuntimeDefault
+      target:
+        kind: SnapshotPolicy
+  postBuild:
+    substitute:
+      APP: immich
+      KOPIUR_NAME: immich-data
+      KOPIUR_PVC: immich-data
+      KOPIUR_KEEPDAILY: "14"
+      KOPIUR_KEEPWEEKLY: "4"
+      # After Immich's own database dump (backup.database, 02:00).
+      KOPIUR_CRON: "H 4 * * *"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: photos
+  timeout: 5m

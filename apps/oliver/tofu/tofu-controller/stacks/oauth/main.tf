@@ -430,6 +430,10 @@ resource "kanidm_oauth2_basic" "immich" {
     group  = kanidm_group.app_admins.id
     values = ["admin"]
   }
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.oauth2_client_rotation["immich"]]
+  }
 }
 
 locals {

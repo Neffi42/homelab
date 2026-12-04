@@ -4,15 +4,6 @@ tolerations:
     operator: Equal
     value: slow-node
     effect: NoSchedule
-affinity:
-  nodeAffinity:
-    preferredDuringSchedulingIgnoredDuringExecution:
-      - weight: 100
-        preference:
-          matchExpressions:
-            - key: kubernetes.io/hostname
-              operator: In
-              values: [raspberrypi]
 containers:
   - name: main
     image: ghcr.io/bjw-s-labs/forgejo-runner:ubuntu-24.04

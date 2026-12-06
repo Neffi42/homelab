@@ -9,7 +9,7 @@ jobs:
   post:
     runs-on: default
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: post digest
         run: python3 scripts/hackernews-digest.py

@@ -133,6 +133,7 @@ resource "kanidm_group" "immich_users" {
 resource "kanidm_oauth2_public" "opencloud" {
   name                  = "opencloud"
   displayname           = "OpenCloud"
+  image_path            = "${path.module}/icons/opencloud.svg"
   origin                = var.opencloud_url
   prefer_short_username = true
 
@@ -169,6 +170,7 @@ resource "kanidm_oauth2_public" "opencloud" {
 resource "kanidm_oauth2_basic" "forgejo" {
   name        = "forgejo"
   displayname = "Forgejo"
+  image_path  = "${path.module}/icons/forgejo.svg"
   origin      = var.forgejo_url
 
   redirect_uris = [
@@ -194,6 +196,7 @@ resource "kanidm_oauth2_basic" "forgejo" {
 resource "kanidm_oauth2_basic" "continuwuity" {
   name        = "continuwuity"
   displayname = "Continuwuity"
+  image_path  = "${path.module}/icons/continuwuity.svg"
   origin      = var.continuwuity_url
 
   redirect_uris = [
@@ -218,6 +221,7 @@ resource "kanidm_oauth2_basic" "continuwuity" {
 resource "kanidm_oauth2_basic" "jellyfin" {
   name        = "jellyfin"
   displayname = "Jellyfin"
+  image_path  = "${path.module}/icons/jellyfin.svg"
   origin      = var.jellyfin_url
 
   redirect_uris = [
@@ -242,6 +246,7 @@ resource "kanidm_oauth2_basic" "jellyfin" {
 resource "kanidm_oauth2_basic" "go2rtc" {
   name        = "go2rtc"
   displayname = "go2rtc"
+  image_path  = "${path.module}/icons/go2rtc.svg"
   origin      = var.go2rtc_url
 
   redirect_uris = [
@@ -267,6 +272,7 @@ resource "kanidm_oauth2_basic" "go2rtc" {
 resource "kanidm_oauth2_public" "home_assistant" {
   name                  = "home-assistant"
   displayname           = "Home Assistant"
+  image_path            = "${path.module}/icons/home-assistant.svg"
   origin                = "${var.home_assistant_url}auth/oidc/welcome"
   prefer_short_username = true
 
@@ -288,6 +294,7 @@ resource "kanidm_oauth2_public" "home_assistant" {
 resource "kanidm_oauth2_basic" "dufs" {
   name        = "dufs"
   displayname = "dufs"
+  image_path  = "${path.module}/icons/dufs.svg"
   origin      = var.dufs_url
 
   redirect_uris = [
@@ -307,6 +314,7 @@ resource "kanidm_oauth2_basic" "dufs" {
 resource "kanidm_oauth2_basic" "firefox" {
   name        = "firefox"
   displayname = "firefox"
+  image_path  = "${path.module}/icons/firefox.svg"
   origin      = var.firefox_url
 
   redirect_uris = [
@@ -326,6 +334,7 @@ resource "kanidm_oauth2_basic" "firefox" {
 resource "kanidm_oauth2_basic" "miniflux" {
   name                  = "miniflux"
   displayname           = "Miniflux"
+  image_path            = "${path.module}/icons/miniflux.svg"
   origin                = var.miniflux_url
   prefer_short_username = true
 
@@ -346,6 +355,7 @@ resource "kanidm_oauth2_basic" "miniflux" {
 resource "kanidm_oauth2_basic" "readeck" {
   name                  = "readeck"
   displayname           = "Readeck"
+  image_path            = "${path.module}/icons/readeck.svg"
   origin                = var.readeck_url
   prefer_short_username = true
 
@@ -367,6 +377,7 @@ resource "kanidm_oauth2_basic" "readeck" {
 resource "kanidm_oauth2_basic" "traefik" {
   name        = "traefik"
   displayname = "Traefik"
+  image_path  = "${path.module}/icons/traefik.svg"
   origin      = var.traefik_url
 
   redirect_uris = [
@@ -386,6 +397,7 @@ resource "kanidm_oauth2_basic" "traefik" {
 resource "kanidm_oauth2_basic" "flux" {
   name        = "flux"
   displayname = "Flux"
+  image_path  = "${path.module}/icons/flux.svg"
   origin      = var.flux_url
 
   redirect_uris = [
@@ -405,6 +417,7 @@ resource "kanidm_oauth2_basic" "flux" {
 resource "kanidm_oauth2_basic" "immich" {
   name                  = "immich"
   displayname           = "Immich"
+  image_path            = "${path.module}/icons/immich.svg"
   origin                = var.immich_url
   prefer_short_username = true
 

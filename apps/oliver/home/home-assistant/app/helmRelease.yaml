@@ -119,7 +119,7 @@ spec:
       config:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
-        storageClass: local-path-oliver-ssd
+        storageClass: local-path-oliver
         size: 5Gi
         globalMounts:
           - path: /config

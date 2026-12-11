@@ -138,7 +138,7 @@ spec:
       data:
         size: 10Gi
         accessMode: ReadWriteOnce
-        storageClass: local-path-oliver-ssd
+        storageClass: local-path-oliver
         advancedMounts:
           continuwuity:
             app:
@@ -146,6 +146,7 @@ spec:
       backups:
         size: 5Gi
         accessMode: ReadWriteOnce
+        storageClass: local-path-oliver
         suffix: "backups"
         advancedMounts:
           continuwuity:

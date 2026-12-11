@@ -7,16 +7,45 @@ metadata:
 data:
   config.json: |-
     {
-            "nodePathMap":[
-            {
-                    "node":"DEFAULT_PATH_FOR_NON_LISTED_NODES",
-                    "paths":["/var/lib/rancher/k3s/storage"]
-            },
-            {
-                    "node": "oliver",
-                    "paths":["/var/lib/rancher/k3s/storage"]
+            "nodePathMap":[],
+            "storageClassConfigs":{
+                    "local-path":{
+                            "nodePathMap":[
+                            {
+                                    "node":"DEFAULT_PATH_FOR_NON_LISTED_NODES",
+                                    "paths":["/var/lib/rancher/k3s/storage"]
+                            },
+                            {
+                                    "node":"oliver",
+                                    "paths":["/var/lib/rancher/k3s/storage"]
+                            }
+                            ]
+                    },
+                    "local-path-oliver":{
+                            "nodePathMap":[
+                            {
+                                    "node":"oliver",
+                                    "paths":["/var/lib/rancher/k3s/storage"]
+                            }
+                            ]
+                    },
+                    "local-path-oliver-ssd":{
+                            "nodePathMap":[
+                            {
+                                    "node":"oliver",
+                                    "paths":["/var/lib/rancher/k3s/storage"]
+                            }
+                            ]
+                    },
+                    "local-path-oliver-lacie":{
+                            "nodePathMap":[
+                            {
+                                    "node":"oliver",
+                                    "paths":["/mnt/lacie/k3s"]
+                            }
+                            ]
+                    }
             }
-            ]
     }
   setup: |-
     #!/bin/sh

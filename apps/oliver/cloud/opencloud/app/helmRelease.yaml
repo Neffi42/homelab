@@ -90,7 +90,7 @@ spec:
       data:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
-        storageClass: local-path-oliver-ssd
+        storageClass: local-path-oliver
         size: 200Gi
         retain: true
         globalMounts:

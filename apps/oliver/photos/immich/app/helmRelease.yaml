@@ -115,7 +115,7 @@ spec:
       cache:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
-        storageClass: local-path-oliver-ssd
+        storageClass: local-path-oliver
         size: 50Gi
         advancedMounts:
           immich:

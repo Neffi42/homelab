@@ -12,6 +12,7 @@ spec:
     nodeSelector:
       kubernetes.io/hostname: oliver
   storage:
+    storageClass: local-path-oliver
     size: 8Gi
   plugins:
     - name: barman-cloud.cloudnative-pg.io

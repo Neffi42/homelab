@@ -62,6 +62,7 @@ spec:
       config:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
+        storageClass: local-path-oliver
         size: 100Mi
         advancedMounts:
           firefox:

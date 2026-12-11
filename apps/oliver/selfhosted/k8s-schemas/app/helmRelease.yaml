@@ -81,6 +81,7 @@ spec:
       schemas:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
+        storageClass: local-path-oliver
         size: 1Gi
         advancedMounts:
           k8s-schemas-generator:

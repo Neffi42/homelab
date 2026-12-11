@@ -83,6 +83,7 @@ spec:
                 subPath: server.toml
       data:
         accessMode: ReadWriteOnce
+        storageClass: local-path-oliver
         size: 100Mi
         advancedMounts:
           kanidm:

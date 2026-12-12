@@ -78,9 +78,12 @@ spec:
       KOPIUR_KEEPWEEKLY: "4"
       # After Immich's own database dump (backup.database, 02:00).
       KOPIUR_CRON: "H 4 * * *"
-      # "true" only while the workstation node is up: .claude/skills/immich-ml
+      # Workstation node (.claude/skills/immich-ml). Up: "4", "api", "nvenc". Down: "0", "api,microservices",
+      # "disabled" (the defaults). IMMICH_ML "true" only while up.
       IMMICH_ML: "false"
-      IMMICH_WORKSTATION_WORKER: "3"
+      IMMICH_WORKSTATION_WORKER: "4"
+      IMMICH_SERVER_WORKERS: api
+      IMMICH_FFMPEG_ACCEL: nvenc
   prune: true
   sourceRef:
     kind: GitRepository

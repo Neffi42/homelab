@@ -37,8 +37,8 @@ spec:
               IMMICH_TELEMETRY_INCLUDE: all
               # The default `::` makes the metrics ports answer 400: https://github.com/immich-app/immich/issues/33466
               IMMICH_HOST: 0.0.0.0
-              # Jobs run on immich-worker-pi and immich-worker-workstation: oliver's CPU goes to the API and Postgres.
-              IMMICH_WORKERS_INCLUDE: api
+              # "api" while the workstation node is up: its workers take the jobs, oliver's CPU goes to the API and Postgres.
+              IMMICH_WORKERS_INCLUDE: ${IMMICH_SERVER_WORKERS:=api,microservices}
               DB_URL:
                 valueFrom:
                   secretKeyRef:

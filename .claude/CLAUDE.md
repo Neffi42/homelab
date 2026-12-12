@@ -148,7 +148,7 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   the `docker` dind job podspec deliberately is not — image builds took 25+ min on the Pi),
   the external-secrets controller/cert-controller/bitwarden-sdk-server, the cert-manager
   controller/cainjector, reloader, element-web, plugin-barman-cloud, rclone-s3, mautrix-whatsapp,
-  the kopiur controller (not its webhook), and the monitoring pieces without a PVC (vmagent, vmalert,
+  the kopiur controller (not its webhook), Prowlarr, FlareSolverr, and the monitoring pieces without a PVC (vmagent, vmalert,
   Alertmanager, the internal VMAuth, kube-state-metrics, matrix-alertmanager-receiver, Grafana).
   Grafana's cold start on the Pi (458 MB image, sqlite migrations, plugin install) outlasts its
   liveness probe, so it carries a 10 min `startupProbe`; it moved there because oliver's 7.5 GiB was

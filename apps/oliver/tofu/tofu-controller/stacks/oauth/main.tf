@@ -369,6 +369,22 @@ resource "kanidm_oauth2_basic" "miniflux" {
   }
 }
 
+resource "kanidm_oauth2_basic" "prowlarr" {
+  name        = "prowlarr"
+  displayname = "Prowlarr"
+  image_path  = "${path.module}/icons/prowlarr.svg"
+  origin      = var.prowlarr_url
+
+  redirect_uris = [
+    "${var.prowlarr_url}oauth2/callback"
+  ]
+
+  scope_map {
+    group  = kanidm_group.app_admins.id
+    scopes = ["openid", "profile", "email"]
+  }
+}
+
 resource "kanidm_oauth2_basic" "radarr" {
   name                  = "radarr"
   displayname           = "Radarr"
@@ -527,6 +543,7 @@ locals {
     immich       = kanidm_oauth2_basic.immich
     jellyfin     = kanidm_oauth2_basic.jellyfin
     miniflux     = kanidm_oauth2_basic.miniflux
+    prowlarr     = kanidm_oauth2_basic.prowlarr
     radarr       = kanidm_oauth2_basic.radarr
     readeck      = kanidm_oauth2_basic.readeck
     traefik      = kanidm_oauth2_basic.traefik
@@ -545,6 +562,7 @@ locals {
     immich       = 1
     jellyfin     = 2
     miniflux     = 1
+    prowlarr     = 1
     radarr       = 1
     readeck      = 1
     traefik      = 1

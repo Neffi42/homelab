@@ -76,6 +76,12 @@ variable "miniflux_url" {
   default     = "https://rss.neffi.fr/"
 }
 
+variable "prowlarr_url" {
+  description = "Url of the Prowlarr instance"
+  type        = string
+  default     = "https://prowlarr.neffi.fr/"
+}
+
 variable "radarr_url" {
   description = "Url of the Radarr instance"
   type        = string

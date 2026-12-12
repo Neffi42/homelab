@@ -109,3 +109,17 @@ spec:
             severity: critical
           annotations:
             summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} is mounted read-only"
+    # LogsQL, evaluated by vlsingle; vmalert appends `_time:<interval>` to the query.
+    - name: renovate-logs
+      type: vlogs
+      interval: 10m
+      rules:
+        # The job exits 0 even when every push fails (Oct-Nov 2026), so only its logs show it.
+        - alert: RenovateRunErrors
+          expr: 'kubernetes.pod_namespace:renovate kubernetes.container_name:renovate (_msg:~"^(ERROR|FATAL):" or "Error updating branch") | stats by (kubernetes.pod_name) count() as lines | rename kubernetes.pod_name as pod | filter lines:>0'
+          labels:
+            severity: warning
+            namespace: renovate
+          annotations:
+            summary: "Renovate run {{ $labels.pod }} logged {{ $value }} errors"
+            description: "Check its logs for ERROR lines and 'Error updating branch'."

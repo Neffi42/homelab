@@ -261,6 +261,8 @@ manages VMSingle (metrics, 90d) and VLSingle (logs, 14d, both on `local-path-oli
 vlagent, vmalert and Alertmanager as CRs. Grafana is the chart's subchart at `grafana.neffi.fr` on
 `private`. It has no database: dashboards and datasources come from ConfigMaps (the chart's sync Job
 fetches the upstream ones and its rules at deploy time), so anything changed in the UI is lost on restart.
+Own dashboards are JSON files in `victoria-metrics/config/dashboards/`, each with a `configMapGenerator`
+entry labelled `grafana_dashboard: "1"` (datasource uid `VictoriaMetrics`).
 New scrape targets are `VMServiceScrape`/`VMPodScrape` objects. They live in `victoria-metrics/config`
 (Kustomization `victoria-metrics-config`), each in its target's namespace, so no app's Kustomization
 depends on the stack's CRDs. A metrics endpoint reachable through a `public` route needs a bearer token

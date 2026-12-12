@@ -16,3 +16,14 @@ resources:
   - ./security.yaml
   - ./storage.yaml
   - ./tofu.yaml
+
+# Picked up by Grafana's dashboard sidecar.
+configMapGenerator:
+  - name: grafana-dashboard-homelab
+    namespace: monitoring
+    files:
+      - dashboards/homelab.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"

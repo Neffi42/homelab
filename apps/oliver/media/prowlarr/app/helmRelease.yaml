@@ -92,3 +92,32 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /config
+
+    route:
+      app:
+        kind: HTTPRoute
+        hostnames:
+          - "prowlarr.neffi.fr"
+        parentRefs:
+          - name: private
+            namespace: network
+        rules:
+          # oauth2-proxy callback/sign-in, unauthenticated.
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /oauth2/
+            backendRefs:
+              - name: prowlarr-oauth2-proxy
+                port: 4180
+          # Everything else behind oauth2-proxy. Keep the filter on the catch-all: a broken
+          # Middleware disables only its own rule and requests fall through to broader rules.
+          - filters:
+              - type: ExtensionRef
+                extensionRef:
+                  group: traefik.io
+                  kind: Middleware
+                  name: prowlarr-oauth2-proxy
+            backendRefs:
+              - name: prowlarr
+                port: *httpPort

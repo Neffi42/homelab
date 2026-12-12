@@ -383,6 +383,10 @@ resource "kanidm_oauth2_basic" "prowlarr" {
     group  = kanidm_group.app_admins.id
     scopes = ["openid", "profile", "email"]
   }
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.oauth2_client_rotation["prowlarr"]]
+  }
 }
 
 resource "kanidm_oauth2_basic" "radarr" {

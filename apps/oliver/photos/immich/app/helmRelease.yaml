@@ -155,7 +155,7 @@ spec:
                 cpu: "2"
                 memory: 3Gi
       worker-workstation:
-        # 1 only while the workstation node is up: .claude/skills/immich-ml
+        # >0 only while the workstation node is up: .claude/skills/immich-ml
         replicas: ${IMMICH_WORKSTATION_WORKER:=0}
         annotations:
           reloader.stakater.com/auto: "true"

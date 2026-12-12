@@ -16,9 +16,11 @@ k3s-agent service stays disabled, so it never joins on boot. While it is up, it 
 Two lines in the `immich` Flux Kustomization's `postBuild.substitute`
 (`apps/oliver/photos/immich/ks.yaml`) drive them. Change only these lines:
 
-- `IMMICH_WORKSTATION_WORKER`: the worker's `replicas`. `"1"` exactly while the node is up, whether ML
-  is on or off. `"0"` before the node goes down: a worker left at `"1"` stays Pending, and the next
-  HelmRelease upgrade times out.
+- `IMMICH_WORKSTATION_WORKER`: the worker's `replicas`. `"3"` exactly while the node is up, whether ML
+  is on or off. `"0"` before the node goes down: a worker left above `"0"` stays Pending, and the next
+  HelmRelease upgrade times out. Each replica is an Immich instance that transcodes one video at a time
+  (`videoConversion` concurrency 1, shared config). One replica left the GPU idle between videos, so
+  replicas are the lever on GPU use. Consumer NVIDIA cards allow 8 NVENC sessions at once.
 - `IMMICH_ML`: the `machine-learning` controller, Service and `ml-cache` volume (`enabled:` in
   `app/helmRelease.yaml`), and `machineLearning.enabled` in `app/externalSecret.yaml`. `"true"` only
   while the node is up. Any other order leaves a Pending ML pod, and Immich jobs fail against a missing
@@ -46,7 +48,7 @@ Every toggle change: commit and push when the user asks, then
    k3s upgrade). It ssh's to oliver for the node token. `pacman -Q nfs-utils` must succeed; if it
    fails, the user runs `sudo pacman -S nfs-utils`.
 2. `up`. Done when it exits 0: `kubectl get node numeroter-arch` is Ready.
-3. Set `IMMICH_WORKSTATION_WORKER: "1"`, and `IMMICH_ML: "true"` too if the user wants ML (same push).
+3. Set `IMMICH_WORKSTATION_WORKER: "3"`, and `IMMICH_ML: "true"` too if the user wants ML (same push).
    Done when `immich-worker-workstation` is Running on `numeroter-arch` and its logs show
    `Microservices:` lines. With ML: also when the `immich-machine-learning` pod is Running on
    `numeroter-arch` and the `immich` pod has restarted (reloader, new config Secret).

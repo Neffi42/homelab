@@ -17,14 +17,6 @@ data:
                             }
                             ]
                     },
-                    "local-path-oliver-ssd":{
-                            "nodePathMap":[
-                            {
-                                    "node":"oliver",
-                                    "paths":["/var/lib/rancher/k3s/storage"]
-                            }
-                            ]
-                    },
                     "local-path-oliver-lacie":{
                             "nodePathMap":[
                             {

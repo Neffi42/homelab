@@ -176,12 +176,21 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   actually pins, not one baked into the image. Consuming a `ClusterRepository`'s credentials from
   another namespace needs `credentialProjection.enabled: true` on the consumer (`SnapshotPolicy`
   *and* `Restore` separately — it's per-object, not inherited).
-- Storage tiers (plan as of 2026-12): the Storage Box is a backup target only, never primary storage.
+- Storage tiers (as of 2026-12): the Storage Box is a backup target only, never primary storage.
   Everything is backed up there except movie files (`jellyfin-config` is, even though it's in `media`).
-  Bulk data (Immich originals, movies) is meant to move to USB HDDs on oliver: one ext4 per disk, no
-  RAID over USB, an immutable (`chattr +i`) mountpoint so an unmounted disk fails closed instead of
-  filling the root disk, a `Retain` StorageClass for backed-up data and a mergerfs pool for movies.
-  Until then Immich (`photos` namespace) lives on `local-path-oliver-ssd`.
+  Two StorageClasses, both on oliver (`apps/oliver/storage/local-path`):
+  - `local-path-oliver` (default, `Delete`): oliver's NVMe, `/var/lib/rancher/k3s/storage`. Everything
+    that isn't bulk data, databases included.
+  - `local-path-oliver-lacie` (`Retain`): a 5 TB USB HDD (SMR), `/mnt/lacie/k3s`, for bulk data only:
+    `photos/immich-data` (Immich originals) and `media/media` (movies).
+  Bulk disks follow one rule set: one ext4 per disk, no RAID over USB, mounted by label through a
+  systemd automount, and an immutable (`chattr +i`) mountpoint so an unmounted disk fails closed
+  instead of filling the root disk. A second movie disk would get a mergerfs pool. Stop the pods
+  using a disk before unplugging it: their bind mounts keep the old device and don't see a remount.
+  The provisioner config uses `storageClassConfigs` (top-level `nodePathMap: []`): a new class needs its
+  own entry there, or both provisioning and deletion of its volumes fail.
+  A PVC's `storageClassName` is immutable: moving one means recreating it under the same name (old PV
+  set to `Retain`, data copied with `rsync -aHAX`), not editing it in place.
 - Immich has its own single-instance cnpg `Cluster` (`immich-db`, in `photos`, not `database`): Immich must be
   superuser to create/update its untrusted extensions (it refuses to start otherwise), which is not acceptable on the
   shared `cnpg-cluster`. No barman: Immich's nightly `pg_dumpall` lands in the `immich-data` PVC, which kopiur backs

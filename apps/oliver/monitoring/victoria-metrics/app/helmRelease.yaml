@@ -36,12 +36,35 @@ spec:
     kubeProxy:
       enabled: false
 
+    # k3s serves the whole process registry (apiserver, kine, scheduler, controllers) on kubelet's
+    # /metrics too, so keep only kubelet's own families there. Lists replace the chart defaults.
+    kubelet:
+      vmScrapes:
+        kubelet:
+          spec:
+            metricRelabelConfigs:
+              - action: labeldrop
+                regex: (uid)
+              - action: labeldrop
+                regex: (id|name)
+              - action: keep
+                source_labels: [__name__]
+                regex: (kubelet|go|process|storage_operation|volume_manager|volume_operation|csi|prober|plugin_manager|dra|scrape)_.+|rest_client_requests_total|kubernetes_build_info|kubernetes_feature_enabled|up
+    # Single-node k3s: API server SLOs drive no action, and up{job="kubelet"} already covers its process.
+    # Also turns off the chart's kube-apiserver-* and kubernetes-system-apiserver rule groups.
+    kubeApiServer:
+      enabled: false
+
     defaultRules:
       rules:
         # They assume workloads can move off any one node; every PVC here is pinned to oliver.
         KubeCPUOvercommit:
           enabled: false
         KubeMemoryOvercommit:
+          enabled: false
+      groups:
+        # The only API server group not tied to kubeApiServer.enabled.
+        kube-apiserver-availability.rules:
           enabled: false
 
     vmsingle:
@@ -196,6 +219,8 @@ spec:
     # No database: dashboards and datasources are provisioned from ConfigMaps, so the sqlite in
     # emptyDir only holds users and UI changes, which a restart drops.
     grafana:
+      vmScrape:
+        enabled: false
       plugins:
         - victoriametrics-metrics-datasource
         - victoriametrics-logs-datasource

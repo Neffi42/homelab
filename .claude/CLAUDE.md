@@ -276,6 +276,14 @@ Homelab-specific alerts (Flux, ESO, cert-manager, kopiur, cnpg backups, disk usa
 the `homelab` VMRule in `victoria-metrics/config/rules.yaml`; they replaced the old `cluster-check` and
 `disk-check` CronJobs. Controller metrics name the object's namespace `exported_namespace`: rules copy it to
 `namespace` with `label_replace`, since the Matrix message shows `namespace`.
+Log alerts are groups with `type: vlogs` in the same VMRule: vmalert sends them through the internal
+VMAuth to vlsingle and appends `_time:<group interval>` itself, so the expr has no time filter. The expr
+must end in `stats` + `filter`; `rename` dotted fields (`kubernetes.pod_name`) before they become labels.
+Control-plane metrics are deliberately cut (oliver ran out of RAM at 238k series, 2026-12-12):
+`kubeApiServer.enabled: false` (also drops its rule groups and dashboard), and the kubelet `/metrics`
+scrape keeps only kubelet's own families, because k3s serves its whole process registry there.
+Grafana's self-scrape is off too. Query series counts with `/api/v1/status/tsdb`, never with
+`count by (__name__)` over all series: that query OOM-killed vmsingle.
 
 ## DNS (external-dns)
 

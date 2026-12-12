@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Scrape objects live in their target's namespace (bearer token Secrets are read from there), but
+# are kept here so no app's Kustomization depends on the monitoring stack's CRDs.
+resources:
+  - ./database.yaml
+  - ./flux-system.yaml
+  - ./forgejo.yaml
+  - ./kube-system.yaml
+  - ./matrix.yaml
+  - ./network.yaml
+  - ./news.yaml
+  - ./photos.yaml
+  - ./security.yaml
+  - ./storage.yaml
+  - ./tofu.yaml

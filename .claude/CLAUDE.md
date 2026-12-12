@@ -261,7 +261,10 @@ manages VMSingle (metrics, 90d) and VLSingle (logs, 14d, both on `local-path-oli
 vlagent, vmalert and Alertmanager as CRs. Grafana is the chart's subchart at `grafana.neffi.fr` on
 `private`. It has no database: dashboards and datasources come from ConfigMaps (the chart's sync Job
 fetches the upstream ones and its rules at deploy time), so anything changed in the UI is lost on restart.
-New scrape targets are `VMServiceScrape`/`VMPodScrape` objects. The operator would convert
+New scrape targets are `VMServiceScrape`/`VMPodScrape` objects. They live in `victoria-metrics/config`
+(Kustomization `victoria-metrics-config`), each in its target's namespace, so no app's Kustomization
+depends on the stack's CRDs. A metrics endpoint reachable through a `public` route needs a bearer token
+(Forgejo, continuwuity: ESO `Password` generator, Secret read by both the app and the scrape). The operator would convert
 prometheus-operator `ServiceMonitor`s, but their CRDs aren't installed, so chart `serviceMonitor` toggles
 don't work here. Alertmanager posts to Matrix through `matrix-alertmanager-receiver` (the `@alerts` bot,
 same room and token as the Flux `Alert`). `Watchdog`, `InfoInhibitor` and `severity=info` go to a

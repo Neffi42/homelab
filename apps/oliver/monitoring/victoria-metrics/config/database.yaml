@@ -1,0 +1,44 @@
+---
+# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmpodscrape_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: cnpg-operator
+  namespace: database
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudnative-pg
+  podMetricsEndpoints:
+    - port: metrics
+---
+# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmpodscrape_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: cnpg-clusters
+  namespace: database
+spec:
+  namespaceSelector:
+    matchNames: [database, photos]
+  selector:
+    matchExpressions:
+      - key: cnpg.io/podRole
+        operator: In
+        values: [instance, pooler]
+  podMetricsEndpoints:
+    - port: metrics
+---
+# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmpodscrape_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: dragonfly
+  namespace: database
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dragonfly
+  podMetricsEndpoints:
+    - port: dragonfly
+      path: /metrics

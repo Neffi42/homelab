@@ -69,6 +69,8 @@ spec:
       additionalConfigSources:
         - secret:
             secretName: forgejo-db-credentials
+        - secret:
+            secretName: forgejo-metrics
       config:
         APP_NAME: &appName "code ~ neffi"
         APP_SLOGAN: ""

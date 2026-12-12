@@ -23,6 +23,11 @@ spec:
             env:
               CONDUWUIT_CONFIG: "/config/continuwuity.toml"
               CONDUWUIT_PORT: &port 8008
+              CONDUWUIT_PROMETHEUS_METRICS_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: continuwuity-metrics
+                    key: token
               TZ: Europe/Paris
             envFrom:
               - secretRef:

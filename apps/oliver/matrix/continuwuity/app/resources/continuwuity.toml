@@ -37,6 +37,9 @@ lockdown_public_room_directory = true
 require_auth_for_profile_requests = true
 trusted_servers = ["codestorm.net", "starstruck.systems", "unredacted.org"]
 
+# /_continuwuity/metrics is on the public route: prometheus_metrics_token (from env) guards it.
+allow_prometheus_metrics = true
+
 [global.oauth.oidc]
 discovery_url = "https://auth.neffi.fr/oauth2/openid/continuwuity"
 client_id = "continuwuity"

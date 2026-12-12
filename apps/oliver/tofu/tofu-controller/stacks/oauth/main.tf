@@ -369,6 +369,23 @@ resource "kanidm_oauth2_basic" "miniflux" {
   }
 }
 
+resource "kanidm_oauth2_basic" "radarr" {
+  name                  = "radarr"
+  displayname           = "Radarr"
+  image_path            = "${path.module}/icons/radarr.svg"
+  origin                = var.radarr_url
+  prefer_short_username = true
+
+  redirect_uris = [
+    "${var.radarr_url}signin-oidc"
+  ]
+
+  scope_map {
+    group  = kanidm_group.app_admins.id
+    scopes = ["openid", "profile", "email"]
+  }
+}
+
 resource "kanidm_oauth2_basic" "readeck" {
   name                  = "readeck"
   displayname           = "Readeck"
@@ -506,6 +523,7 @@ locals {
     immich       = kanidm_oauth2_basic.immich
     jellyfin     = kanidm_oauth2_basic.jellyfin
     miniflux     = kanidm_oauth2_basic.miniflux
+    radarr       = kanidm_oauth2_basic.radarr
     readeck      = kanidm_oauth2_basic.readeck
     traefik      = kanidm_oauth2_basic.traefik
   }
@@ -523,6 +541,7 @@ locals {
     immich       = 1
     jellyfin     = 2
     miniflux     = 1
+    radarr       = 1
     readeck      = 1
     traefik      = 1
   }

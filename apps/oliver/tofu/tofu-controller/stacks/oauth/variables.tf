@@ -76,6 +76,12 @@ variable "miniflux_url" {
   default     = "https://rss.neffi.fr/"
 }
 
+variable "radarr_url" {
+  description = "Url of the Radarr instance"
+  type        = string
+  default     = "https://radarr.neffi.fr/"
+}
+
 variable "readeck_url" {
   description = "Url of the Readeck instance"
   type        = string

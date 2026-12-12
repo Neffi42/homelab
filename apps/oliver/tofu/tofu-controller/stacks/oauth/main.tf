@@ -116,6 +116,16 @@ resource "kanidm_group" "opencloud_users" {
   ]
 }
 
+# Space Admin is the only role allowed to create project spaces; it also manages every project space.
+resource "kanidm_group" "opencloud_space_admins" {
+  name        = "opencloud_space_admins"
+  description = "OpenCloud space admins"
+
+  members = [
+    kanidm_person.cla.id,
+  ]
+}
+
 resource "kanidm_group" "immich_users" {
   name        = "immich_users"
   description = "Immich users"
@@ -157,6 +167,13 @@ resource "kanidm_oauth2_public" "opencloud" {
     join   = "array"
     group  = kanidm_group.app_admins.id
     values = ["opencloudAdmin"]
+  }
+
+  claim_map {
+    name   = "roles"
+    join   = "array"
+    group  = kanidm_group.opencloud_space_admins.id
+    values = ["opencloudSpaceAdmin"]
   }
 
   claim_map {

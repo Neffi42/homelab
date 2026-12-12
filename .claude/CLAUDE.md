@@ -257,6 +257,10 @@ put an `ExtensionRef` filter to the Middleware on its other rules.
 
 ## Monitoring (`apps/oliver/monitoring`)
 
+Removed from `main` and the cluster on 2026-12-12: oliver lacked the RAM. The manifests live on the
+`monitoring` branch; this section describes that branch. Until it comes back, the only alerting left is
+the Flux `Alert` to Matrix (`flux-system/matrix`).
+
 One `victoria-metrics-k8s-stack` release (`victoria-metrics`) runs the VictoriaMetrics operator, which
 manages VMSingle (metrics, 90d) and VLSingle (logs, 14d, both on `local-path-oliver`), plus vmagent,
 vlagent, vmalert and Alertmanager as CRs. Grafana is the chart's subchart at `grafana.neffi.fr` on

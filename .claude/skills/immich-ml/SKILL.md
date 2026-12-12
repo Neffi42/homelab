@@ -12,7 +12,8 @@ k3s-agent service stays disabled, so it never joins on boot. While it is up, it 
   main `immich` pod on oliver is API-only and transcoding uses NVENC. While it is down, the main pod
   runs jobs again next to `immich-worker-pi`, and transcoding is software-only.
 - `immich-machine-learning`, only when ML is wanted. ML runs nowhere else: oliver lacks the RAM, the
-  Pi the CPU.
+  Pi the CPU. It runs the `-cuda` image on the GPU (`runtimeClassName: nvidia`). CUDA uses the GPU's
+  compute cores, separate from the NVENC/NVDEC engines the workers use.
 
 Four lines in the `immich` Flux Kustomization's `postBuild.substitute`
 (`apps/oliver/photos/immich/ks.yaml`) drive them. Change only these lines. Their defaults (`:=` in the

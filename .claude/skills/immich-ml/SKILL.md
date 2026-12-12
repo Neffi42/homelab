@@ -8,8 +8,9 @@ description: Add or remove the workstation node (numeroter-arch), and turn Immic
 k3s-agent service stays disabled, so it never joins on boot. While it is up, it runs two Immich pods:
 
 - `immich-worker-workstation`: an Immich job worker (`IMMICH_WORKERS_EXCLUDE: api`: thumbnails,
-  transcoding, metadata). It reaches the Immich files over NFS from oliver. It only adds capacity: the
-  main `immich` pod on oliver and `immich-worker-pi` keep processing jobs without it.
+  transcoding, metadata). It reaches the Immich files over NFS from oliver. The main `immich` pod on
+  oliver is API-only (`IMMICH_WORKERS_INCLUDE: api`), so without the workstation only
+  `immich-worker-pi` processes jobs: slowly, and no video transcoding on a GPU.
 - `immich-machine-learning`, only when ML is wanted. ML runs nowhere else: oliver lacks the RAM, the
   Pi the CPU.
 

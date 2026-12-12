@@ -1,0 +1,107 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: radarr
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: radarr
+  interval: 1h
+  values:
+    controllers:
+      radarr:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Hard, unlike the other Pi workloads: on oliver it would mount oliver's own NFS export.
+          nodeSelector:
+            kubernetes.io/hostname: raspberrypi
+          tolerations:
+            - key: dedicated
+              operator: Equal
+              value: slow-node
+              effect: NoSchedule
+        containers:
+          app:
+            image:
+              repository: ghcr.io/linuxserver/radarr
+              tag: 7.0.3.10918-ls330@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda
+            env:
+              PUID: "1000"
+              PGID: "1000"
+              TZ: Europe/Paris
+              RADARR__POSTGRES__HOST: cnpg-cluster-rw.database.svc.cluster.local
+              RADARR__POSTGRES__PORT: "5432"
+              RADARR__POSTGRES__USER: radarr
+              RADARR__POSTGRES__MAINDB: radarr_main
+              RADARR__POSTGRES__LOGDB: radarr_log
+              RADARR__AUTH__METHOD: Forms
+              RADARR__AUTH__REQUIRED: Enabled
+              RADARR__LOG__LEVEL: info
+            envFrom:
+              - secretRef:
+                  name: radarr
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: &httpPort 7878
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: *httpPort
+                  periodSeconds: 10
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+
+    service:
+      app:
+        controller: radarr
+        ports:
+          http:
+            port: *httpPort
+
+    persistence:
+      # Settings live in Postgres and the env; only logs and the poster cache are lost on restart.
+      config:
+        type: emptyDir
+        globalMounts:
+          - path: /config
+      # Same mount path as qbittorrent, so download paths match and imports can hardlink.
+      media:
+        type: nfs
+        server: 192.168.1.42
+        # /etc/exports.d/media.exports on oliver; recreating the media PVC changes this path.
+        path: /mnt/lacie/k3s/pvc-4909d4e3-5eec-4061-83f6-57c7354b1917_media_media
+        globalMounts:
+          - path: /downloads
+
+    route:
+      app:
+        kind: HTTPRoute
+        hostnames:
+          - "radarr.neffi.fr"
+        parentRefs:
+          - name: private
+            namespace: network
+        rules:
+          - backendRefs:
+              - name: radarr
+                port: *httpPort

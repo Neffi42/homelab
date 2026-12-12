@@ -8,3 +8,4 @@ resources:
   - ./jellyfin/ks.yaml
   - ./dufs/ks.yaml
   - ./qbittorrent/ks.yaml
+  - ./radarr/ks.yaml

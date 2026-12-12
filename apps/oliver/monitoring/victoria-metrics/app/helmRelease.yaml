@@ -57,7 +57,7 @@ spec:
             cpu: 100m
             memory: 256Mi
           limits:
-            memory: 1Gi
+            memory: 768Mi
 
     vmagent:
       spec:
@@ -229,6 +229,15 @@ spec:
           check_for_updates: false
           check_for_plugin_updates: false
           reporting_enabled: false
+      tolerations: *piTolerations
+      affinity: *piAffinity
+      # The cold start on the Pi (image pull, plugin install, sqlite migrations) outlasts the liveness probe.
+      startupProbe:
+        httpGet:
+          path: /api/health
+          port: grafana
+        periodSeconds: 10
+        failureThreshold: 60
       resources:
         requests:
           cpu: 50m

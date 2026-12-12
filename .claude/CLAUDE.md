@@ -271,6 +271,10 @@ prometheus-operator `ServiceMonitor`s, but their CRDs aren't installed, so chart
 don't work here. Alertmanager posts to Matrix through `matrix-alertmanager-receiver` (the `@alerts` bot,
 same room and token as the Flux `Alert`). `Watchdog`, `InfoInhibitor` and `severity=info` go to a
 blackhole receiver. Disable a noisy default rule with `defaultRules.rules.<AlertName>.enabled: false`.
+Homelab-specific alerts (Flux, ESO, cert-manager, kopiur, cnpg backups, disk usage and read-only mounts) are
+the `homelab` VMRule in `victoria-metrics/config/rules.yaml`; they replaced the old `cluster-check` and
+`disk-check` CronJobs. Controller metrics name the object's namespace `exported_namespace`: rules copy it to
+`namespace` with `label_replace`, since the Matrix message shows `namespace`.
 
 ## DNS (external-dns)
 

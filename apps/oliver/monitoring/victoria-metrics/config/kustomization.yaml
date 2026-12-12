@@ -12,6 +12,7 @@ resources:
   - ./matrix.yaml
   - ./network.yaml
   - ./news.yaml
+  - ./rules.yaml
   - ./photos.yaml
   - ./security.yaml
   - ./storage.yaml

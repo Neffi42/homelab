@@ -1,0 +1,111 @@
+---
+# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmrule_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: homelab
+  namespace: monitoring
+spec:
+  # Controller metrics carry the object's namespace in `exported_namespace`; the Matrix message shows `namespace`.
+  groups:
+    - name: gitops
+      rules:
+        - alert: FluxResourceNotReady
+          expr: label_replace(flux_resource_info{ready!="True", suspended="False"}, "namespace", "$1", "exported_namespace", "(.+)")
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.kind }} {{ $labels.name }} is not ready"
+            description: "Ready={{ $labels.ready }} ({{ $labels.reason }}) for 15 minutes."
+        - alert: ExternalSecretNotReady
+          expr: label_replace(externalsecret_status_condition{condition="Ready", status="False"} == 1, "namespace", "$1", "exported_namespace", "(.+)")
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ExternalSecret {{ $labels.name }} is not ready"
+        - alert: ClusterSecretStoreNotReady
+          expr: clustersecretstore_status_condition{condition="Ready", status="False"} == 1
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ClusterSecretStore {{ $labels.name }} is not ready"
+            description: "No ExternalSecret can sync from it."
+    - name: certificates
+      rules:
+        - alert: CertificateNotReady
+          expr: label_replace(certmanager_certificate_ready_status{condition="False"} == 1, "namespace", "$1", "exported_namespace", "(.+)")
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.name }} is not ready"
+        - alert: CertificateRenewalOverdue
+          expr: label_replace(time() - certmanager_certificate_renewal_timestamp_seconds > 900, "namespace", "$1", "exported_namespace", "(.+)")
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.name }} renewal is overdue"
+            description: "Renewal was due {{ $value | humanizeDuration }} ago."
+    - name: backups
+      rules:
+        - alert: KopiurBackupStale
+          expr: label_replace(time() - kopiur_policy_last_backup_success_timestamp_seconds > 26 * 3600, "namespace", "$1", "exported_namespace", "(.+)")
+          labels:
+            severity: warning
+          annotations:
+            summary: "SnapshotPolicy {{ $labels.policy }} has no successful backup for {{ $value | humanizeDuration }}"
+        - alert: KopiurSnapshotFailing
+          expr: label_replace(kopiur_snapshot_consecutive_failures > 0, "namespace", "$1", "exported_namespace", "(.+)")
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Snapshots of {{ $labels.name }} failed {{ $value }} times in a row"
+    - name: postgres
+      rules:
+        - alert: PostgresDown
+          expr: cnpg_collector_up == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres {{ $labels.pod }} is down"
+        - alert: PostgresWALArchivingFailing
+          expr: cnpg_pg_stat_archiver_last_failed_time > cnpg_pg_stat_archiver_last_archived_time
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "WAL archiving fails on {{ $labels.pod }}"
+        - alert: PostgresBackupFailing
+          expr: barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp > barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
+          labels:
+            severity: warning
+          annotations:
+            summary: "The last base backup of {{ $labels.pod }} failed"
+        - alert: PostgresBackupStale
+          expr: time() - barman_cloud_cloudnative_pg_io_last_available_backup_timestamp > 26 * 3600
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.pod }} has no base backup for {{ $value | humanizeDuration }}"
+    - name: disks
+      rules:
+        - alert: NodeFilesystemUsageHigh
+          expr: 100 * (1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"}) > 85
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} is {{ $value | humanize }}% full"
+        - alert: NodeFilesystemReadOnly
+          expr: node_filesystem_readonly{fstype=~"ext4|xfs|btrfs"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} is mounted read-only"

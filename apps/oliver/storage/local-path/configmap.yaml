@@ -17,6 +17,14 @@ data:
                             }
                             ]
                     },
+                    "local-path-oliver-retain":{
+                            "nodePathMap":[
+                            {
+                                    "node":"oliver",
+                                    "paths":["/var/lib/rancher/k3s/storage"]
+                            }
+                            ]
+                    },
                     "local-path-oliver-lacie":{
                             "nodePathMap":[
                             {

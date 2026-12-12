@@ -178,9 +178,11 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   *and* `Restore` separately — it's per-object, not inherited).
 - Storage tiers (as of 2026-12): the Storage Box is a backup target only, never primary storage.
   Everything is backed up there except movie files (`jellyfin-config` is, even though it's in `media`).
-  Two StorageClasses, both on oliver (`apps/oliver/storage/local-path`):
+  Three StorageClasses, all on oliver (`apps/oliver/storage/local-path`):
   - `local-path-oliver` (default, `Delete`): oliver's NVMe, `/var/lib/rancher/k3s/storage`. Everything
     that isn't bulk data, databases included.
+  - `local-path-oliver-retain` (`Retain`): same NVMe folder, for data whose volume must survive the deletion
+    of its PVC: `cloud/opencloud`.
   - `local-path-oliver-lacie` (`Retain`): a 5 TB USB HDD (SMR), `/mnt/lacie/k3s`, for bulk data only:
     `photos/immich-data` (Immich originals) and `media/media` (movies).
   Bulk disks follow one rule set: one ext4 per disk, no RAID over USB, mounted by label through a

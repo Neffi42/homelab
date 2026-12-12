@@ -17,6 +17,19 @@ allowedTopologies:
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
+  name: local-path-oliver-retain
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: kubernetes.io/hostname
+        values:
+          - oliver
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
   name: local-path-oliver-lacie
 provisioner: rancher.io/local-path
 volumeBindingMode: WaitForFirstConsumer

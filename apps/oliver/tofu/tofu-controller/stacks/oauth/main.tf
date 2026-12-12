@@ -449,6 +449,30 @@ resource "kanidm_oauth2_basic" "immich" {
   }
 }
 
+resource "kanidm_oauth2_basic" "grafana" {
+  name                  = "grafana"
+  displayname           = "Grafana"
+  image_path            = "${path.module}/icons/grafana.svg"
+  origin                = var.grafana_url
+  prefer_short_username = true
+
+  redirect_uris = [
+    "${var.grafana_url}login/generic_oauth"
+  ]
+
+  scope_map {
+    group  = kanidm_group.app_admins.id
+    scopes = ["openid", "profile", "email", "groups_name"]
+  }
+
+  claim_map {
+    name   = "grafana_role"
+    join   = "array"
+    group  = kanidm_group.app_admins.id
+    values = ["GrafanaAdmin"]
+  }
+}
+
 locals {
   oauth2_basic_clients = {
     continuwuity = kanidm_oauth2_basic.continuwuity
@@ -456,6 +480,7 @@ locals {
     firefox      = kanidm_oauth2_basic.firefox
     flux         = kanidm_oauth2_basic.flux
     forgejo      = kanidm_oauth2_basic.forgejo
+    grafana      = kanidm_oauth2_basic.grafana
     go2rtc       = kanidm_oauth2_basic.go2rtc
     immich       = kanidm_oauth2_basic.immich
     jellyfin     = kanidm_oauth2_basic.jellyfin
@@ -472,6 +497,7 @@ locals {
     firefox      = 1
     flux         = 1
     forgejo      = 1
+    grafana      = 1
     go2rtc       = 1
     immich       = 1
     jellyfin     = 2

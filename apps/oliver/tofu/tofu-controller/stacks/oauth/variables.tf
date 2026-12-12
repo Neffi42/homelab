@@ -100,6 +100,12 @@ variable "immich_url" {
   default     = "https://photos.neffi.fr/"
 }
 
+variable "grafana_url" {
+  description = "Url of the Grafana instance"
+  type        = string
+  default     = "https://grafana.neffi.fr/"
+}
+
 variable "bitwarden_project_id" {
   description = "Bitwarden Secrets Manager project receiving the OAuth2 client secrets"
   type        = string

@@ -35,6 +35,8 @@ spec:
               IMMICH_CONFIG_FILE: /config/immich.json
               IMMICH_TRUSTED_PROXIES: 10.42.0.0/16
               IMMICH_TELEMETRY_INCLUDE: all
+              # The default `::` makes the metrics ports answer 400: https://github.com/immich-app/immich/issues/33466
+              IMMICH_HOST: 0.0.0.0
               DB_URL:
                 valueFrom:
                   secretKeyRef:

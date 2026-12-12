@@ -229,8 +229,6 @@ spec:
           check_for_updates: false
           check_for_plugin_updates: false
           reporting_enabled: false
-      tolerations: *piTolerations
-      affinity: *piAffinity
       resources:
         requests:
           cpu: 50m

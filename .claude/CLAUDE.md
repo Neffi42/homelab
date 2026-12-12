@@ -149,7 +149,9 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   the external-secrets controller/cert-controller/bitwarden-sdk-server, the cert-manager
   controller/cainjector, reloader, element-web, plugin-barman-cloud, rclone-s3, mautrix-whatsapp,
   the kopiur controller (not its webhook), and the monitoring pieces without a PVC (vmagent, vmalert,
-  Alertmanager, the internal VMAuth, kube-state-metrics, Grafana, matrix-alertmanager-receiver).
+  Alertmanager, the internal VMAuth, kube-state-metrics, matrix-alertmanager-receiver). Grafana stays
+  on oliver: its cold start (458 MB image, sqlite migrations, plugin install) outlasted its liveness
+  probe on the Pi.
   The vlagent and node-exporter DaemonSets tolerate the taint so they cover both nodes. The per-app oauth2-proxy pods (`apps/components/oauth2-proxy`),
   Miniflux and the runner's `default` job podspec only carry the toleration, no preferred affinity:
   the scheduler picks either node. **Never** move admission

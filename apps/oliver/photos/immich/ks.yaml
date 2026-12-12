@@ -78,6 +78,8 @@ spec:
       KOPIUR_KEEPWEEKLY: "4"
       # After Immich's own database dump (backup.database, 02:00).
       KOPIUR_CRON: "H 4 * * *"
+      # "true" only while the workstation node is up: .claude/skills/immich-ml
+      IMMICH_ML: "false"
   prune: true
   sourceRef:
     kind: GitRepository

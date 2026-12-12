@@ -1,0 +1,13 @@
+http:
+  port: 12345
+matrix:
+  homeserver-url: http://continuwuity.matrix.svc.cluster.local
+  user-id: "@alerts:neffi.fr"
+  # Expanded by the receiver from its environment.
+  access-token: ${MATRIX_TOKEN}
+  room-mapping:
+    alerts: "!gPFPE-MqiqNH1zLGQbTpLwPiIedUn5F4PE6scgkeAVQ"
+templating:
+  firing-template: |
+    <p><strong>{{ if eq .Alert.Status "firing" }}[FIRING]{{ else }}[RESOLVED]{{ end }} {{ .Alert.Labels.alertname }}</strong>{{ with .Alert.Labels.severity }} ({{ . }}){{ end }}{{ with .Alert.Labels.namespace }} in {{ . }}{{ end }}<br/>
+    {{ with .Alert.Annotations.summary }}{{ . }}<br/>{{ end }}{{ with .Alert.Annotations.description }}{{ . }}{{ end }}</p>

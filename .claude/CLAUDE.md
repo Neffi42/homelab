@@ -148,10 +148,12 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   the `docker` dind job podspec deliberately is not — image builds took 25+ min on the Pi),
   the external-secrets controller/cert-controller/bitwarden-sdk-server, the cert-manager
   controller/cainjector, reloader, element-web, plugin-barman-cloud, rclone-s3, mautrix-whatsapp,
-  and the kopiur controller (not its webhook). The per-app oauth2-proxy pods (`apps/components/oauth2-proxy`),
+  the kopiur controller (not its webhook), and the monitoring pieces without a PVC (vmagent, vmalert,
+  Alertmanager, the internal VMAuth, kube-state-metrics, Grafana, matrix-alertmanager-receiver).
+  The vlagent and node-exporter DaemonSets tolerate the taint so they cover both nodes. The per-app oauth2-proxy pods (`apps/components/oauth2-proxy`),
   Miniflux and the runner's `default` job podspec only carry the toleration, no preferred affinity:
   the scheduler picks either node. **Never** move admission
-  webhooks (cert-manager, external-secrets, kopiur, trust-manager, cnpg-operator, whose webhook runs in-process)
+  webhooks (cert-manager, external-secrets, kopiur, trust-manager, victoria-metrics-operator, cnpg-operator, whose webhook runs in-process)
   or anything on the ingress/recovery path (Traefik, Flux, CoreDNS) there: with `failurePolicy: Fail`,
   a flaky Pi would block API writes cluster-wide. `default` runner jobs can land on
   either arch, so they must not assume one; `docker` (dind) jobs always run on amd64 oliver, so image
@@ -179,7 +181,8 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   `scripts/snapshot-all.sh [namespace/policy ...]` takes a manual snapshot of every `SnapshotPolicy`
   (or only the given ones) and waits for the results; run it before any risky storage change.
 - Storage tiers (as of 2026-12): the Storage Box is a backup target only, never primary storage.
-  Everything is backed up there except movie files (`jellyfin-config` is, even though it's in `media`).
+  Everything is backed up there except movie files (`jellyfin-config` is, even though it's in `media`)
+  and the VMSingle/VLSingle volumes (metrics and logs are disposable).
   Three StorageClasses, all on oliver (`apps/oliver/storage/local-path`):
   - `local-path-oliver` (default, `Delete`): oliver's NVMe, `/var/lib/rancher/k3s/storage`. Everything
     that isn't bulk data, databases included.
@@ -248,6 +251,19 @@ using the app's own Kanidm client (`${APP}`, secret `${APP}-oauth-credentials`, 
 `OAUTH2_PROXY_HOST` and `OAUTH2_PROXY_NAMESPACE` substitutes and `dependsOn: traefik` (Middleware
 CRD). The app's HTTPRoute must send `PathPrefix /oauth2/` to `${APP}-oauth2-proxy:4180` unfiltered and
 put an `ExtensionRef` filter to the Middleware on its other rules.
+
+## Monitoring (`apps/oliver/monitoring`)
+
+One `victoria-metrics-k8s-stack` release (`victoria-metrics`) runs the VictoriaMetrics operator, which
+manages VMSingle (metrics, 90d) and VLSingle (logs, 14d, both on `local-path-oliver`), plus vmagent,
+vlagent, vmalert and Alertmanager as CRs. Grafana is the chart's subchart at `grafana.neffi.fr` on
+`private`. It has no database: dashboards and datasources come from ConfigMaps (the chart's sync Job
+fetches the upstream ones and its rules at deploy time), so anything changed in the UI is lost on restart.
+New scrape targets are `VMServiceScrape`/`VMPodScrape` objects. The operator would convert
+prometheus-operator `ServiceMonitor`s, but their CRDs aren't installed, so chart `serviceMonitor` toggles
+don't work here. Alertmanager posts to Matrix through `matrix-alertmanager-receiver` (the `@alerts` bot,
+same room and token as the Flux `Alert`). `Watchdog`, `InfoInhibitor` and `severity=info` go to a
+blackhole receiver. Disable a noisy default rule with `defaultRules.rules.<AlertName>.enabled: false`.
 
 ## DNS (external-dns)
 

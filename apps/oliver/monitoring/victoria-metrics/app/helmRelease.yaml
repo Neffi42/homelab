@@ -1,0 +1,247 @@
+---
+# yaml-language-server: $schema=https://schemas.neffi.fr/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: victoria-metrics
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  interval: 1h
+  values:
+    fullnameOverride: victoria-metrics
+    victoria-metrics-operator:
+      fullnameOverride: victoria-metrics-operator
+      # Stays on oliver: it serves an admission webhook.
+      resources:
+        requests:
+          cpu: 20m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+
+    # k3s runs the controller-manager, scheduler and proxy inside the k3s process, with metrics on
+    # localhost only, and uses kine (no etcd).
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    kubeProxy:
+      enabled: false
+
+    defaultRules:
+      rules:
+        # They assume workloads can move off any one node; every PVC here is pinned to oliver.
+        KubeCPUOvercommit:
+          enabled: false
+        KubeMemoryOvercommit:
+          enabled: false
+
+    vmsingle:
+      spec:
+        retentionPeriod: 90d
+        storage:
+          storageClassName: local-path-oliver
+          resources:
+            requests:
+              storage: 20Gi
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+
+    vmagent:
+      spec:
+        extraArgs:
+          # The disk queue only fills while vmsingle is unreachable; the Pi's disk is small.
+          remoteWrite.maxDiskUsagePerURL: 512MB
+        tolerations: &piTolerations
+          - key: dedicated
+            operator: Equal
+            value: slow-node
+            effect: NoSchedule
+        affinity: &piAffinity
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [raspberrypi]
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+
+    vmalert:
+      spec:
+        extraArgs:
+          # The chart derives it from the Grafana route as http://.
+          external.url: https://grafana.neffi.fr
+        tolerations: *piTolerations
+        affinity: *piAffinity
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+    alertmanager:
+      monzoTemplate:
+        enabled: false
+      spec:
+        tolerations: *piTolerations
+        affinity: *piAffinity
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+      config:
+        route:
+          receiver: matrix
+          group_by: [alertname, namespace]
+          routes:
+            # Watchdog always fires: it's meant for an external dead man's switch, none yet.
+            - matchers: ['alertname=~"Watchdog|InfoInhibitor"']
+              receiver: blackhole
+            - matchers: ['severity="info"']
+              receiver: blackhole
+        inhibit_rules:
+          - source_matchers: ['severity="critical"']
+            target_matchers: ['severity="warning"']
+            equal: [alertname, namespace]
+        receivers:
+          - name: blackhole
+          - name: matrix
+            webhook_configs:
+              - url: http://matrix-alertmanager-receiver.monitoring.svc.cluster.local:12345/alerts/alerts
+                send_resolved: true
+
+    # vmalert's datasource: routes LogsQL to vlsingle and the rest to vmsingle.
+    internal:
+      vmauth:
+        spec:
+          tolerations: *piTolerations
+          affinity: *piAffinity
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+
+    vlsingle:
+      enabled: true
+      spec:
+        retentionPeriod: 14d
+        extraArgs:
+          # local-path doesn't enforce the PVC size and the NVMe is shared with every other PVC.
+          retention.maxDiskSpaceUsageBytes: 15GiB
+        storage:
+          storageClassName: local-path-oliver
+          resources:
+            requests:
+              storage: 20Gi
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+
+    vlagent:
+      enabled: true
+      spec:
+        tolerations: *piTolerations
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+    kube-state-metrics:
+      tolerations: *piTolerations
+      affinity: *piAffinity
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+
+    prometheus-node-exporter:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi
+
+    # No database: dashboards and datasources are provisioned from ConfigMaps, so the sqlite in
+    # emptyDir only holds users and UI changes, which a restart drops.
+    grafana:
+      plugins:
+        - victoriametrics-metrics-datasource
+        - victoriametrics-logs-datasource
+      envValueFrom:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+          secretKeyRef:
+            name: grafana-oauth-credentials
+            key: client-secret
+      grafana.ini:
+        server:
+          root_url: https://grafana.neffi.fr
+        auth:
+          disable_login_form: true
+        auth.generic_oauth:
+          enabled: true
+          name: Kanidm
+          client_id: grafana
+          scopes: openid profile email groups_name
+          auth_url: https://auth.neffi.fr/ui/oauth2
+          token_url: https://auth.neffi.fr/oauth2/token
+          api_url: https://auth.neffi.fr/oauth2/openid/grafana/userinfo
+          use_pkce: true
+          use_refresh_token: true
+          allow_sign_up: true
+          login_attribute_path: preferred_username
+          # Only app_admins get the client's scopes in Kanidm; anyone else is refused, not demoted to Viewer.
+          role_attribute_path: contains(grafana_role[*], 'GrafanaAdmin') && 'GrafanaAdmin'
+          role_attribute_strict: true
+          allow_assign_grafana_admin: true
+        analytics:
+          check_for_updates: false
+          check_for_plugin_updates: false
+          reporting_enabled: false
+      tolerations: *piTolerations
+      affinity: *piAffinity
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      route:
+        main:
+          enabled: true
+          hostnames:
+            - grafana.neffi.fr
+          parentRefs:
+            - name: private
+              namespace: network

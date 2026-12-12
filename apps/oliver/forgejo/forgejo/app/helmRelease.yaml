@@ -69,8 +69,12 @@ spec:
       additionalConfigSources:
         - secret:
             secretName: forgejo-db-credentials
-        - secret:
-            secretName: forgejo-metrics
+      additionalConfigFromEnvs:
+        - name: FORGEJO__METRICS__TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: forgejo-metrics
+              key: token
       config:
         APP_NAME: &appName "code ~ neffi"
         APP_SLOGAN: ""
@@ -99,6 +103,8 @@ spec:
           PATH: /data/git/lfs
         mailer:
           ENABLED: false
+        metrics:
+          ENABLED: true
         repository:
           DEFAULT_REPO_UNITS: repo.code,repo.releases,repo.pulls,repo.actions,repo.issues,repo.packages
           DISABLED_REPO_UNITS: repo.ext_wiki,repo.ext_issues

@@ -1,15 +1,14 @@
 ---
-# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmpodscrape_v1beta1.json
+# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmservicescrape_v1beta1.json
 apiVersion: operator.victoriametrics.com/v1beta1
-kind: VMPodScrape
+kind: VMServiceScrape
 metadata:
   name: immich
   namespace: photos
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: immich
-      app.kubernetes.io/controller: immich
-  podMetricsEndpoints:
-    - portNumber: 8081
-    - portNumber: 8082
+      app.kubernetes.io/service: immich
+  endpoints:
+    - port: metrics-api
+    - port: metrics-ms

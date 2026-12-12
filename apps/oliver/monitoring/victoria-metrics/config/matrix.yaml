@@ -1,16 +1,16 @@
 ---
-# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmpodscrape_v1beta1.json
+# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmservicescrape_v1beta1.json
 apiVersion: operator.victoriametrics.com/v1beta1
-kind: VMPodScrape
+kind: VMServiceScrape
 metadata:
   name: continuwuity
   namespace: matrix
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: continuwuity
-  podMetricsEndpoints:
-    - portNumber: 8008
+      app.kubernetes.io/service: continuwuity
+  endpoints:
+    - port: http
       path: /_continuwuity/metrics
       bearerTokenSecret:
         name: continuwuity-metrics

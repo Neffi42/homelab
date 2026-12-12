@@ -146,6 +146,12 @@ spec:
           http:
             port: *httpPort
             protocol: TCP
+          metrics-api:
+            port: 8081
+            protocol: TCP
+          metrics-ms:
+            port: 8082
+            protocol: TCP
       valkey:
         controller: valkey
         ports:

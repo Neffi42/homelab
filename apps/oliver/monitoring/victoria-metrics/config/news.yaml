@@ -1,13 +1,13 @@
 ---
-# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmpodscrape_v1beta1.json
+# yaml-language-server: $schema=https://schemas.neffi.fr/operator.victoriametrics.com/vmservicescrape_v1beta1.json
 apiVersion: operator.victoriametrics.com/v1beta1
-kind: VMPodScrape
+kind: VMServiceScrape
 metadata:
   name: miniflux
   namespace: news
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: miniflux
-  podMetricsEndpoints:
-    - portNumber: 8080
+      app.kubernetes.io/service: miniflux
+  endpoints:
+    - port: http

@@ -160,6 +160,8 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
+          # NVENC transcoding; k3s creates this RuntimeClass and finds nvidia-container-toolkit on the host.
+          runtimeClassName: nvidia
           nodeSelector:
             kubernetes.io/hostname: numeroter-arch
           tolerations:
@@ -170,7 +172,10 @@ spec:
         containers:
           app:
             image: *serverImage
-            env: *workerEnv
+            env:
+              <<: *workerEnv
+              NVIDIA_VISIBLE_DEVICES: all
+              NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
             securityContext: *workerSecurityContext
             resources:
               requests:

@@ -27,6 +27,10 @@ Two lines in the `immich` Flux Kustomization's `postBuild.substitute`
 The worker needs `nfs-utils` on this host (the kubelet runs `mount.nfs`), and needs this host's LAN IP
 (`192.168.1.22`) in oliver's `/etc/exports.d/immich.exports` and `ufw` rules (`.claude/CLAUDE.md`, NFS).
 If this IP changes, the worker stays in `ContainerCreating` with a mount error.
+It transcodes on the GPU (NVENC, `runtimeClassName: nvidia`): it needs `nvidia-container-toolkit` on this
+host. k3s only detects the toolkit when the agent starts: after installing or upgrading it while the node
+is up, the user runs `sudo systemctl restart k3s-agent` (running containers survive it; `up` alone is a
+no-op on a running agent).
 
 The script needs sudo with a password prompt, so the user runs `scripts/workstation-node.sh <cmd>` in
 their own terminal (a `!` command has no TTY for sudo). `up` and `down` also add and remove the

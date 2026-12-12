@@ -176,6 +176,8 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   actually pins, not one baked into the image. Consuming a `ClusterRepository`'s credentials from
   another namespace needs `credentialProjection.enabled: true` on the consumer (`SnapshotPolicy`
   *and* `Restore` separately — it's per-object, not inherited).
+  `scripts/snapshot-all.sh [namespace/policy ...]` takes a manual snapshot of every `SnapshotPolicy`
+  (or only the given ones) and waits for the results; run it before any risky storage change.
 - Storage tiers (as of 2026-12): the Storage Box is a backup target only, never primary storage.
   Everything is backed up there except movie files (`jellyfin-config` is, even though it's in `media`).
   Three StorageClasses, all on oliver (`apps/oliver/storage/local-path`):

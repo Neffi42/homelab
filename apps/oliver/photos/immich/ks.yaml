@@ -80,6 +80,7 @@ spec:
       KOPIUR_CRON: "H 4 * * *"
       # "true" only while the workstation node is up: .claude/skills/immich-ml
       IMMICH_ML: "false"
+      IMMICH_WORKSTATION_WORKER: "1"
   prune: true
   sourceRef:
     kind: GitRepository

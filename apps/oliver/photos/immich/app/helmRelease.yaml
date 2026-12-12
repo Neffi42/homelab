@@ -27,7 +27,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &serverImage
               repository: ghcr.io/immich-app/immich-server
               tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
             env:
@@ -116,6 +116,68 @@ spec:
                 memory: 2Gi
               limits:
                 memory: 8Gi
+      # Extra job workers on other nodes, files over NFS from oliver (/etc/exports.d/immich.exports).
+      # Never on oliver: it would mount its own export, and loopback NFS can deadlock under memory pressure.
+      worker-pi:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          nodeSelector:
+            kubernetes.io/hostname: raspberrypi
+          tolerations:
+            - key: dedicated
+              operator: Equal
+              value: slow-node
+              effect: NoSchedule
+        containers:
+          app:
+            image: *serverImage
+            env: &workerEnv
+              TZ: Europe/Paris
+              IMMICH_CONFIG_FILE: /config/immich.json
+              IMMICH_WORKERS_EXCLUDE: api
+              DB_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-db-app
+                    key: uri
+              DB_VECTOR_EXTENSION: pgvector
+              REDIS_HOSTNAME: immich-valkey
+            securityContext: &workerSecurityContext
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 500m
+                memory: 512Mi
+              limits:
+                cpu: "2"
+                memory: 3Gi
+      worker-workstation:
+        # 1 only while the workstation node is up: .claude/skills/immich-ml
+        replicas: ${IMMICH_WORKSTATION_WORKER:=0}
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          nodeSelector:
+            kubernetes.io/hostname: numeroter-arch
+          tolerations:
+            - key: dedicated
+              operator: Equal
+              value: workstation
+              effect: NoSchedule
+        containers:
+          app:
+            image: *serverImage
+            env: *workerEnv
+            securityContext: *workerSecurityContext
+            resources:
+              requests:
+                cpu: "2"
+                memory: 1Gi
+              limits:
+                memory: 4Gi
       valkey:
         containers:
           app:
@@ -168,14 +230,44 @@ spec:
                 subPath: thumbs
               - path: /data/encoded-video
                 subPath: encoded-video
+      # The same two volumes for the workers, exported by oliver. The paths change if a PVC is recreated.
+      worker-data:
+        type: nfs
+        server: &nfsServer 192.168.1.42
+        path: /mnt/lacie/k3s/pvc-3ab542a6-3a89-4a43-8bdc-4958e1060c1a_photos_immich-data
+        advancedMounts:
+          worker-pi: &workerDataMount
+            app:
+              - path: /data
+          worker-workstation: *workerDataMount
+      worker-thumbs:
+        type: nfs
+        server: *nfsServer
+        path: /var/lib/rancher/k3s/storage/pvc-e505fac9-2f20-450b-b003-f27eaccc65e8_photos_immich-cache/thumbs
+        advancedMounts:
+          worker-pi: &workerThumbsMount
+            app:
+              - path: /data/thumbs
+          worker-workstation: *workerThumbsMount
+      worker-encoded-video:
+        type: nfs
+        server: *nfsServer
+        path: /var/lib/rancher/k3s/storage/pvc-e505fac9-2f20-450b-b003-f27eaccc65e8_photos_immich-cache/encoded-video
+        advancedMounts:
+          worker-pi: &workerVideoMount
+            app:
+              - path: /data/encoded-video
+          worker-workstation: *workerVideoMount
       config:
         type: secret
         name: immich-config
         advancedMounts:
-          immich:
+          immich: &configMount
             app:
               - path: /config
                 readOnly: true
+          worker-pi: *configMount
+          worker-workstation: *configMount
       # Downloaded models only: re-fetched from Hugging Face after a restart.
       ml-cache:
         enabled: ${IMMICH_ML:=false}

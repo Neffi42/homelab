@@ -163,6 +163,8 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   builds still need an explicit `--platform` for arm64 output. Everything without the
   toleration stays on oliver. CPU-heavy jobs don't belong on the Pi either: Renovate
   pinned a full core there and ran 4x+ longer than on oliver, so it was moved back.
+  Exception: the Immich `worker-pi` job worker has a hard nodeSelector on the Pi and `limits.cpu: "2"`.
+  It mounts oliver's NFS exports, so falling back to oliver would make oliver mount its own export (see NFS below).
 - Auth: Kanidm (`apps/oliver/auth/kanidm`) is the OIDC provider; app OAuth2 clients/groups are
   provisioned in the `oauth` tofu stack, not in the app's own Kustomization — adding a new OIDC-integrated
   app means adding a `kanidm_oauth2_basic` + `kanidm_group` there too.
@@ -201,6 +203,14 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   own entry there, or both provisioning and deletion of its volumes fail.
   A PVC's `storageClassName` is immutable: moving one means recreating it under the same name (old PV
   set to `Retain`, data copied with `rsync -aHAX`), not editing it in place.
+- NFS (host config on oliver, not in git): `nfs-kernel-server`, NFSv4 only (`/etc/nfs.conf.d/local.conf`),
+  `RequiresMountsFor=/mnt/lacie` on `nfs-server`, `ufw` allows `2049/tcp` from raspberrypi and numeroter-arch.
+  `/etc/exports.d/immich.exports` exports the `immich-data` and `immich-cache` PV folders to those two nodes
+  only, for the Immich job workers (`type: nfs` volumes in the HelmRelease, same paths). Recreating either
+  PVC changes its folder: update the exports and the HelmRelease together. Oliver never mounts its own
+  exports: Debian's kernel lacks `CONFIG_NFS_LOCALIO`, and loopback NFS can deadlock under memory pressure.
+  Pods on oliver keep their local-path volumes; only pods on other nodes use NFS. No SQLite, RocksDB or
+  Postgres data over NFS (locking and fsync semantics).
 - Immich has its own single-instance cnpg `Cluster` (`immich-db`, in `photos`, not `database`): Immich must be
   superuser to create/update its untrusted extensions (it refuses to start otherwise), which is not acceptable on the
   shared `cnpg-cluster`. No barman: Immich's nightly `pg_dumpall` lands in the `immich-data` PVC, which kopiur backs

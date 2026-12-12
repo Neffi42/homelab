@@ -471,6 +471,10 @@ resource "kanidm_oauth2_basic" "grafana" {
     group  = kanidm_group.app_admins.id
     values = ["GrafanaAdmin"]
   }
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.oauth2_client_rotation["grafana"]]
+  }
 }
 
 locals {

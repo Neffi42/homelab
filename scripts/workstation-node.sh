@@ -60,8 +60,10 @@ up() {
 }
 
 down() {
+  local found
   # Delete the node before stopping the agent, or it lingers NotReady and alerts.
-  if kubectl get node "$NODE" >/dev/null 2>&1; then
+  found=$(kubectl get node "$NODE" --ignore-not-found -o name)
+  if [[ -n $found ]]; then
     kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --timeout=5m
     kubectl delete node "$NODE"
   fi

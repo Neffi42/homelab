@@ -80,10 +80,10 @@ spec:
       KOPIUR_CRON: "H 4 * * *"
       # Workstation node (.claude/skills/immich-ml). Up: "4", "api", "nvenc". Down: "0", "api,microservices",
       # "disabled" (the defaults). IMMICH_ML "true" only while up.
-      IMMICH_ML: "true"
-      IMMICH_WORKSTATION_WORKER: "4"
-      IMMICH_SERVER_WORKERS: api
-      IMMICH_FFMPEG_ACCEL: nvenc
+      IMMICH_ML: "false"
+      IMMICH_WORKSTATION_WORKER: "0"
+      IMMICH_SERVER_WORKERS: api,microservices
+      IMMICH_FFMPEG_ACCEL: disabled
   prune: true
   sourceRef:
     kind: GitRepository

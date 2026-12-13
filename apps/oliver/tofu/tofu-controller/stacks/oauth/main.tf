@@ -446,6 +446,10 @@ resource "kanidm_oauth2_basic" "sonarr" {
     group  = kanidm_group.app_admins.id
     scopes = ["openid", "profile", "email"]
   }
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.oauth2_client_rotation["sonarr"]]
+  }
 }
 
 resource "kanidm_oauth2_basic" "traefik" {

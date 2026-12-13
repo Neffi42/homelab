@@ -148,7 +148,7 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   the `docker` dind job podspec deliberately is not — image builds took 25+ min on the Pi),
   the external-secrets controller/cert-controller/bitwarden-sdk-server, the cert-manager
   controller/cainjector, reloader, element-web, plugin-barman-cloud, rclone-s3, mautrix-whatsapp,
-  the kopiur controller (not its webhook), Prowlarr, FlareSolverr, and the monitoring pieces without a PVC (vmagent, vmalert,
+  the kopiur controller (not its webhook), Prowlarr, and the monitoring pieces without a PVC (vmagent, vmalert,
   Alertmanager, the internal VMAuth, kube-state-metrics, matrix-alertmanager-receiver, Grafana).
   Grafana's cold start on the Pi (458 MB image, sqlite migrations, plugin install) outlasts its
   liveness probe, so it carries a 10 min `startupProbe`; it moved there because oliver's 7.5 GiB was
@@ -163,6 +163,8 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   builds still need an explicit `--platform` for arm64 output. Everything without the
   toleration stays on oliver. CPU-heavy jobs don't belong on the Pi either: Renovate
   pinned a full core there and ran 4x+ longer than on oliver, so it was moved back.
+  FlareSolverr too: on the Pi, each Chromium start took 12-28 s and Cloudflare challenges timed out
+  at 120 s (2026-12-13).
   Exception: the Immich `worker-pi` job worker has a hard nodeSelector on the Pi and `limits.cpu: "2"`.
   It mounts oliver's NFS exports, so falling back to oliver would make oliver mount its own export (see NFS below).
   Radarr (`apps/oliver/media/radarr`) has the same hard nodeSelector for the same reason. It has no PVC: settings

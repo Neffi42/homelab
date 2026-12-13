@@ -169,6 +169,8 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   It mounts oliver's NFS exports, so falling back to oliver would make oliver mount its own export (see NFS below).
   Radarr (`apps/oliver/media/radarr`) has the same hard nodeSelector for the same reason. It has no PVC: settings
   in Postgres (`radarr_main`/`radarr_log` on `cnpg-cluster`) and env vars, `/config` is an `emptyDir`.
+  Sonarr (`apps/oliver/media/sonarr`) follows the same pattern (`sonarr_main`/`sonarr_log`). Sonarr has no native
+  OIDC, so its login is the oauth2-proxy component with `SONARR__AUTH__METHOD: External`, like Prowlarr.
 - Auth: Kanidm (`apps/oliver/auth/kanidm`) is the OIDC provider; app OAuth2 clients/groups are
   provisioned in the `oauth` tofu stack, not in the app's own Kustomization — adding a new OIDC-integrated
   app means adding a `kanidm_oauth2_basic` + `kanidm_group` there too.
@@ -212,7 +214,7 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   `/etc/exports.d/immich.exports` exports the `immich-data` and `immich-cache` PV folders to those two nodes
   only, for the Immich job workers (`type: nfs` volumes in the HelmRelease, same paths). Recreating either
   PVC changes its folder: update the exports and the HelmRelease together. `/etc/exports.d/media.exports`
-  exports the `media` PV folder to raspberrypi only, for Radarr (mounted at `/downloads`, the same path as in
+  exports the `media` PV folder to raspberrypi only, for Radarr and Sonarr (mounted at `/downloads`, the same path as in
   qbittorrent, so imports hardlink); the same rule applies if `media` is recreated. Oliver never mounts its own
   exports: Debian's kernel lacks `CONFIG_NFS_LOCALIO`, and loopback NFS can deadlock under memory pressure.
   Pods on oliver keep their local-path volumes; only pods on other nodes use NFS. No SQLite, RocksDB or

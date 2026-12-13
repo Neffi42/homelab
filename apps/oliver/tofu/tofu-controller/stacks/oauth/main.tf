@@ -432,6 +432,22 @@ resource "kanidm_oauth2_basic" "readeck" {
   }
 }
 
+resource "kanidm_oauth2_basic" "sonarr" {
+  name        = "sonarr"
+  displayname = "Sonarr"
+  image_path  = "${path.module}/icons/sonarr.svg"
+  origin      = var.sonarr_url
+
+  redirect_uris = [
+    "${var.sonarr_url}oauth2/callback"
+  ]
+
+  scope_map {
+    group  = kanidm_group.app_admins.id
+    scopes = ["openid", "profile", "email"]
+  }
+}
+
 resource "kanidm_oauth2_basic" "traefik" {
   name        = "traefik"
   displayname = "Traefik"
@@ -550,6 +566,7 @@ locals {
     prowlarr     = kanidm_oauth2_basic.prowlarr
     radarr       = kanidm_oauth2_basic.radarr
     readeck      = kanidm_oauth2_basic.readeck
+    sonarr       = kanidm_oauth2_basic.sonarr
     traefik      = kanidm_oauth2_basic.traefik
   }
 
@@ -569,6 +586,7 @@ locals {
     prowlarr     = 1
     radarr       = 1
     readeck      = 1
+    sonarr       = 1
     traefik      = 1
   }
 }

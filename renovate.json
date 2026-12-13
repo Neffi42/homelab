@@ -21,8 +21,8 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)_v[\\d.]+-ls(?<revision>\\d+)$"
     },
     {
-      "description": "linuxserver/radarr and prowlarr stable tags are <4-part app version>-ls<N>. The default docker versioning takes -ls<N> as a compatibility suffix and never proposes a new build; this also keeps the nightly-* tags out.",
-      "matchPackageNames": ["ghcr.io/linuxserver/radarr", "ghcr.io/linuxserver/prowlarr"],
+      "description": "linuxserver/radarr, prowlarr and sonarr stable tags are <4-part app version>-ls<N>. The default docker versioning takes -ls<N> as a compatibility suffix and never proposes a new build; this also keeps the nightly-* tags out.",
+      "matchPackageNames": ["ghcr.io/linuxserver/radarr", "ghcr.io/linuxserver/prowlarr", "ghcr.io/linuxserver/sonarr"],
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)-ls(?<revision>\\d+)$"
     }
   ],

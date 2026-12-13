@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sonarr
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: sonarr
+  interval: 1h
+  values:
+    controllers:
+      sonarr:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Hard, unlike the other Pi workloads: on oliver it would mount oliver's own NFS export.
+          nodeSelector:
+            kubernetes.io/hostname: raspberrypi
+          tolerations:
+            - key: dedicated
+              operator: Equal
+              value: slow-node
+              effect: NoSchedule
+        containers:
+          app:
+            image:
+              repository: ghcr.io/linuxserver/sonarr
+              tag: 4.0.20.3014-ls9@sha256:b1741c12b620ed9345bafd5b0266c28ac8c44b46a3ee8548ab0f15c501d54156
+            env:
+              PUID: "1000"
+              PGID: "1000"
+              TZ: Europe/Paris
+              SONARR__POSTGRES__HOST: cnpg-cluster-rw.database.svc.cluster.local
+              SONARR__POSTGRES__PORT: "5432"
+              SONARR__POSTGRES__USER: sonarr
+              SONARR__POSTGRES__MAINDB: sonarr_main
+              SONARR__POSTGRES__LOGDB: sonarr_log
+              # No native OIDC in Sonarr: the login is the oauth2-proxy in front of the route.
+              SONARR__AUTH__METHOD: External
+              # Pod CIDR: trust Traefik's X-Forwarded-* headers.
+              SONARR__SERVER__TRUSTEDNETWORKS: 10.42.0.0/16
+              SONARR__LOG__LEVEL: info
+            envFrom:
+              - secretRef:
+                  name: sonarr
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: &httpPort 8989
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: *httpPort
+                  periodSeconds: 10
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+
+    service:
+      app:
+        controller: sonarr
+        ports:
+          http:
+            port: *httpPort
+
+    persistence:
+      # Settings live in Postgres and the env; only logs and the poster cache are lost on restart.
+      config:
+        type: emptyDir
+        globalMounts:
+          - path: /config
+      # Same mount path as qbittorrent, so download paths match and imports can hardlink.
+      media:
+        type: nfs
+        server: 192.168.1.42
+        # /etc/exports.d/media.exports on oliver; recreating the media PVC changes this path.
+        path: /mnt/lacie/k3s/pvc-4909d4e3-5eec-4061-83f6-57c7354b1917_media_media
+        globalMounts:
+          - path: /downloads

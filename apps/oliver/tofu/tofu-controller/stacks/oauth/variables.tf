@@ -94,6 +94,12 @@ variable "readeck_url" {
   default     = "https://read.neffi.fr/"
 }
 
+variable "sonarr_url" {
+  description = "Url of the Sonarr instance"
+  type        = string
+  default     = "https://sonarr.neffi.fr/"
+}
+
 variable "traefik_url" {
   description = "Url of the Traefik dashboard"
   type        = string

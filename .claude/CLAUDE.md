@@ -62,6 +62,11 @@ Gateway API CRDs (experimental channel, needed for TCPRoute) are owned by
 tag), not by the gateway controller's chart. They carry `kustomize.toolkit.fluxcd.io/prune: disabled`:
 deleting a CRD deletes every Gateway and route of that kind. Don't bump the tag past the Gateway API
 version the gateway controller supports.
+k3s 1.37+ ships its own `gateway-api-crd` chart (standard channel, `takeOwnership`), plus the upstream
+`safe-upgrades` ValidatingAdmissionPolicy, which then rejects Flux's experimental CRDs and blocks
+`traefik` and everything behind it. Oliver disables it in host config (not in git):
+`/etc/rancher/k3s/config.yaml.d/gateway-api-crd.yaml` containing `disable+: [gateway-api-crd]` (`+`
+appends to the main `disable:` list instead of replacing it).
 
 The operator itself is under GitOps at `apps/oliver/flux-system/flux-operator/` (OCIRepository +
 HelmRelease, adopting the Helm release created at bootstrap time). Its status web UI is on the
@@ -69,7 +74,8 @@ HelmRelease, adopting the Helm release created at bootstrap time). Its status we
 impersonated and bound to `flux-web-admin`). That category deliberately has **no `namespace.yaml`** —
 `flux-system` is part of the distribution manifests the operator owns.
 
-Rebuilding the cluster from scratch is four manual steps, then git takes over:
+Rebuilding the cluster from scratch starts with the `gateway-api-crd` drop-in on oliver before k3s first
+starts (see Gateway API CRDs above), then four manual steps, then git takes over:
 
 1. `helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator -n flux-system --create-namespace`
 2. create the `flux-system` Secret (Forgejo token) — one of the **two pieces of state with no source of

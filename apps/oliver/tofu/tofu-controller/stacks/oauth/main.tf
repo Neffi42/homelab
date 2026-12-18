@@ -58,6 +58,17 @@ resource "kanidm_account_policy" "all_persons" {
   }
 }
 
+# Kanidm forces a 24h default here, and the smallest expiry of all policies wins.
+resource "kanidm_account_policy" "all_accounts" {
+  group              = "idm_all_accounts"
+  authsession_expiry = 604800
+  privilege_expiry   = 600
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 resource "kanidm_group" "app_admins" {
   name        = "app_admins"
   description = "Administrator team for downstream apps"

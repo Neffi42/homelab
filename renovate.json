@@ -26,8 +26,8 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)-ls(?<revision>\\d+)$"
     },
     {
-      "description": "linuxserver/bazarr and jackett stable tags are v<3-part app version>-ls<N>. Same -ls<N> problem as the other *arr apps, and with a v prefix.",
-      "matchPackageNames": ["ghcr.io/linuxserver/bazarr", "ghcr.io/linuxserver/jackett"],
+      "description": "linuxserver/bazarr stable tags are v<3-part app version>-ls<N>. Same -ls<N> problem as the other *arr apps, and with a v prefix.",
+      "matchPackageNames": ["ghcr.io/linuxserver/bazarr"],
       "versioning": "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-ls(?<revision>\\d+)$"
     }
   ],

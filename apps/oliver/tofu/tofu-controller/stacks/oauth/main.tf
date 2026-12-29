@@ -397,22 +397,6 @@ resource "kanidm_oauth2_public" "bazarr" {
   }
 }
 
-resource "kanidm_oauth2_basic" "jackett" {
-  name        = "jackett"
-  displayname = "Jackett"
-  image_path  = "${path.module}/icons/jackett.svg"
-  origin      = var.jackett_url
-
-  redirect_uris = [
-    "${var.jackett_url}oauth2/callback"
-  ]
-
-  scope_map {
-    group  = kanidm_group.app_admins.id
-    scopes = ["openid", "profile", "email"]
-  }
-}
-
 resource "kanidm_oauth2_basic" "prowlarr" {
   name        = "prowlarr"
   displayname = "Prowlarr"
@@ -609,7 +593,6 @@ locals {
     grafana      = kanidm_oauth2_basic.grafana
     go2rtc       = kanidm_oauth2_basic.go2rtc
     immich       = kanidm_oauth2_basic.immich
-    jackett      = kanidm_oauth2_basic.jackett
     jellyfin     = kanidm_oauth2_basic.jellyfin
     miniflux     = kanidm_oauth2_basic.miniflux
     prowlarr     = kanidm_oauth2_basic.prowlarr
@@ -630,7 +613,6 @@ locals {
     grafana      = 1
     go2rtc       = 1
     immich       = 1
-    jackett      = 1
     jellyfin     = 2
     miniflux     = 1
     prowlarr     = 1

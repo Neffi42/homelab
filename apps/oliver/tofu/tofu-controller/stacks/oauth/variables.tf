@@ -82,12 +82,6 @@ variable "bazarr_url" {
   default     = "https://bazarr.neffi.fr/"
 }
 
-variable "jackett_url" {
-  description = "Url of the Jackett instance"
-  type        = string
-  default     = "https://jackett.neffi.fr/"
-}
-
 variable "prowlarr_url" {
   description = "Url of the Prowlarr instance"
   type        = string

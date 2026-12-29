@@ -104,7 +104,8 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   reports real readiness, not just "applied".
 - Secrets are never inline. `ExternalSecret` resources pull from the `bitwarden-secretsmanager`
   `ClusterSecretStore` by opaque UUID `remoteRef.key`; there's no local mapping of UUID -> human
-  label other than the secret's name in Bitwarden itself.
+  label other than the secret's name in Bitwarden itself. Create new ones with `bws` (see
+  Bitwarden Secrets Manager below).
 - HelmRelease uses `chartRef: {kind: OCIRepository, name: ...}` against a per-app `OCIRepository`
   pinned to a specific chart tag/digest — this is what Renovate's `flux`/`docker` managers bump
   (see `renovate.json`'s custom regex manager for the Forgejo image+digest pair specifically).
@@ -370,6 +371,34 @@ block in each stack is overridden by the controller's `backend_override.tf`). Ru
 Never run `tofu apply` locally — the controller is the only writer to state. To read a stored plan,
 use the runner's OpenTofu version (`ghcr.io/flux-iac/tf-runner` bundles it; plan files don't load
 across versions): `kubectl -n tofu get secret tfplan-default-<name> -o jsonpath='{.data.tfplan}' | base64 -d | gunzip > tfplan`.
+
+## Bitwarden Secrets Manager
+
+`bws` is in the dev shell. It always needs `--server-url https://vault.bitwarden.eu` (the default
+is the US server). The machine-account token is in `tofu/tofu-bws`, which writes to project
+`94043aae-da1a-4c68-adac-b50700d2311a` (the project holding the OAuth2 client secrets). Read it
+into the environment without printing it; never put the token or a secret value in a command
+argument or output.
+
+List keys without dumping values:
+
+```bash
+export BWS_ACCESS_TOKEN=$(kubectl -n tofu get secret tofu-bws -o jsonpath='{.data.BWS_ACCESS_TOKEN}' | base64 -d)
+bws --server-url https://vault.bitwarden.eu secret list 94043aae-da1a-4c68-adac-b50700d2311a -o json \
+  | jq -r '.[] | [.id,.key,.note] | @tsv'
+```
+
+Create a secret, taking its value from an environment variable (e.g. read from a running pod):
+
+```bash
+VALUE=$(kubectl -n <namespace> exec deploy/<app> -- sh -c 'cat /path/to/config' | jq -r '.field')
+bws --server-url https://vault.bitwarden.eu secret create <key> "$VALUE" \
+  94043aae-da1a-4c68-adac-b50700d2311a --note "<what uses it>" -o json | jq -r '.id'
+```
+
+The printed UUID is the `remoteRef.key` for the app's `ExternalSecret`. Only create a secret when
+no existing Bitwarden entry holds the value: reuse the existing UUID otherwise. Secrets added by
+hand here are not in OpenTofu state; only the `oauth` stack's `bitwarden_secret` resources are.
 
 ## Renovate
 

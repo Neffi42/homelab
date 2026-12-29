@@ -19,7 +19,10 @@
       devShells = nixpkgs.lib.mapAttrs (
         system: release:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "bws";
+          };
           flate = pkgs.stdenvNoCC.mkDerivation rec {
             pname = "flate";
             version = "0.7.3";
@@ -35,6 +38,7 @@
           default = pkgs.mkShellNoCC {
             packages = [
               flate
+              pkgs.bws
               pkgs.fluxcd
               # Match the Kanidm server version in apps/oliver/auth/kanidm.
               pkgs.kanidm_1_12

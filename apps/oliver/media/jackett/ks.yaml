@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: jackett
+  namespace: flux-system
+spec:
+  components:
+    - ../../../../components/app-template
+    - ../../../../components/kopiur
+  dependsOn:
+    - name: local-path
+    - name: kopiur-config
+    - name: traefik
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: jackett
+      namespace: media
+    - apiVersion: kopiur.home-operations.com/v1alpha1
+      kind: SnapshotPolicy
+      name: jackett
+      namespace: media
+  interval: 1h
+  path: "./apps/oliver/media/jackett/app"
+  postBuild:
+    substitute:
+      APP: jackett
+      KOPIUR_PVC: jackett
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: media
+  timeout: 5m

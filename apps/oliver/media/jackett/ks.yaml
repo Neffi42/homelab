@@ -9,6 +9,7 @@ spec:
   components:
     - ../../../../components/app-template
     - ../../../../components/kopiur
+    - ../../../../components/oauth2-proxy
   dependsOn:
     - name: local-path
     - name: kopiur-config
@@ -28,6 +29,8 @@ spec:
     substitute:
       APP: jackett
       KOPIUR_PVC: jackett
+      OAUTH2_PROXY_HOST: jackett.neffi.fr
+      OAUTH2_PROXY_NAMESPACE: media
   prune: true
   sourceRef:
     kind: GitRepository

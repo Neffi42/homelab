@@ -79,8 +79,7 @@ spec:
       # After Immich's own database dump (backup.database, 02:00).
       KOPIUR_CRON: "H 4 * * *"
       # Workstation node (.claude/skills/immich-ml). Up: "4", "api", "nvenc". Down: "0", "api,microservices",
-      # "disabled" (the defaults). IMMICH_ML "true" only while up.
-      IMMICH_ML: "false"
+      # "disabled" (the defaults).
       IMMICH_WORKSTATION_WORKER: "0"
       IMMICH_SERVER_WORKERS: api,microservices
       IMMICH_FFMPEG_ACCEL: disabled

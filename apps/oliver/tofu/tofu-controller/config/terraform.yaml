@@ -49,3 +49,24 @@ spec:
   varsFrom:
     - kind: Secret
       name: tofu-jellyfin-vars
+---
+# yaml-language-server: $schema=https://schemas.neffi.fr/infra.contrib.fluxcd.io/terraform_v1alpha2.json
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
+  name: seerr
+  namespace: tofu
+spec:
+  interval: 1h
+  approvePlan: auto
+  path: ./apps/oliver/tofu/tofu-controller/stacks/seerr
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  backendConfig:
+    secretSuffix: seerr
+    inClusterConfig: true
+  varsFrom:
+    - kind: Secret
+      name: tofu-seerr-vars

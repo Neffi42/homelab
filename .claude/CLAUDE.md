@@ -348,6 +348,11 @@ using the `flux-system` GitRepository as source:
   client has `replace_triggered_by` on its `terraform_data.oauth2_client_rotation` entry). A new client
   needs its entry and its `lifecycle` block in two separate pushes: OpenTofu also fires
   `replace_triggered_by` when the referenced resource is created.
+- `seerr` — Seerr main settings, Jellyfin connection and libraries, Radarr/Sonarr defaults, and
+  `cla` permissions. The live objects are imported into state; user 1 (API-key owner) stays
+  unmanaged because Seerr v3.5.2 rejects self permission changes. `extra_payload_json` keeps the
+  Radarr/Sonarr fields the provider does not model, since Seerr replaces the whole server entry
+  on update.
 
 When it runs: a plan on every new `flux-system` revision (any commit, not just changes to the stack),
 a drift-detection plan every `spec.interval` (1h), and on `reconcile.fluxcd.io/requestedAt`.

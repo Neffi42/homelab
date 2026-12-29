@@ -8,6 +8,10 @@ spec:
   chartRef:
     kind: OCIRepository
     name: recyclarr
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
   interval: 1h
   values:
     defaultPodOptions:

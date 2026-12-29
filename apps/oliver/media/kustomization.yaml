@@ -6,6 +6,7 @@ resources:
   - ./namespace.yaml
   - ./pvc.yaml
   - ./jellyfin/ks.yaml
+  - ./seerr/ks.yaml
   - ./dufs/ks.yaml
   - ./flaresolverr/ks.yaml
   - ./qbittorrent/ks.yaml

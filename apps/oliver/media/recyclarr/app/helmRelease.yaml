@@ -1,0 +1,84 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: recyclarr
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: recyclarr
+  interval: 1h
+  values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    controllers:
+      recyclarr:
+        type: cronjob
+        cronjob:
+          schedule: "0 4 * * *"
+          concurrencyPolicy: Forbid
+          backoffLimit: 0
+          ttlSecondsAfterFinished: 86400
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+        containers:
+          app:
+            image:
+              repository: ghcr.io/recyclarr/recyclarr
+              tag: 9.3.0@sha256:a6fc5ce8b9597e05d525520812dfc9fad6e589929fc63de714ed3336894601eb
+            args: [recyclarr, sync, --log]
+            env:
+              TZ: Europe/Paris
+              RECYCLARR_STATE_DIR: /state
+              RECYCLARR_DATA_DIR: /data
+            envFrom:
+              - secretRef:
+                  name: recyclarr
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+
+    persistence:
+      configs:
+        type: configMap
+        name: recyclarr-configs
+        advancedMounts:
+          recyclarr:
+            app:
+              - path: /config/configs
+                readOnly: true
+      state:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        storageClass: local-path-oliver
+        size: 1Gi
+        advancedMounts:
+          recyclarr:
+            app:
+              - path: /state
+      data:
+        type: emptyDir
+        advancedMounts:
+          recyclarr:
+            app:
+              - path: /data
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          recyclarr:
+            app:
+              - path: /tmp

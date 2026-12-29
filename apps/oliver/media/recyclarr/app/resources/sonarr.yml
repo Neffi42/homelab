@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v9/config-schema.json
+sonarr:
+  sonarr:
+    base_url: http://sonarr.media.svc.cluster.local:8989
+    api_key: !env_var SONARR_API_KEY
+
+    quality_definition:
+      type: series
+
+    quality_profiles:
+      - trash_id: 58e8dc75731040612dd6f4ac0676bfd7  # [French MULTi.VF] HD Bluray + WEB (1080p)
+        reset_unmatched_scores:
+          enabled: true
+        qualities:
+          - name: "Bluray|WEB 1080p"
+            qualities:
+              - "Bluray-1080p"
+              - "WEBRip-1080p"
+              - "WEBDL-1080p"
+          - name: "Bluray|WEB 720p"
+            qualities:
+              - "Bluray-720p"
+              - "WEBRip-720p"
+              - "WEBDL-720p"
+          - name: "Bluray-2160p Remux"
+            enabled: false
+          - name: "Bluray-2160p"
+            enabled: false
+          - name: "WEB 2160p"
+            qualities:
+              - "WEBRip-2160p"
+              - "WEBDL-2160p"
+            enabled: false
+          - name: "HDTV-2160p"
+            enabled: false
+          - name: "Bluray-1080p Remux"
+            enabled: false
+          - name: "Raw-HD"
+            enabled: false
+          - name: "HDTV-1080p"
+            enabled: false
+          - name: "HDTV-720p"
+            enabled: false
+          - name: "Bluray-576p"
+          - name: "Bluray-480p"
+          - name: "DVD"
+          - name: "WEB 480p"
+            qualities:
+              - "WEBRip-480p"
+              - "WEBDL-480p"
+          - name: "SDTV"
+          - name: "Unknown"
+            enabled: false
+      - trash_id: 72dae194fc92bf828f32cde7744e51a1  # WEB-1080p
+        reset_unmatched_scores:
+          enabled: true
+        qualities:
+          - name: "WEB 1080p"
+            qualities:
+              - "WEBRip-1080p"
+              - "WEBDL-1080p"
+          - name: "Bluray-2160p Remux"
+            enabled: false
+          - name: "Bluray-2160p"
+            enabled: false
+          - name: "WEB 2160p"
+            qualities:
+              - "WEBRip-2160p"
+              - "WEBDL-2160p"
+            enabled: false
+          - name: "HDTV-2160p"
+            enabled: false
+          - name: "Bluray-1080p Remux"
+            enabled: false
+          - name: "Bluray-1080p"
+            enabled: false
+          - name: "Bluray-720p"
+            enabled: false
+          - name: "WEB 720p"
+            qualities:
+              - "WEBRip-720p"
+              - "WEBDL-720p"
+            enabled: false
+          - name: "Raw-HD"
+            enabled: false
+          - name: "HDTV-1080p"
+            enabled: false
+          - name: "HDTV-720p"
+            enabled: false
+          - name: "Bluray-576p"
+          - name: "Bluray-480p"
+          - name: "DVD"
+          - name: "WEB 480p"
+            qualities:
+              - "WEBRip-480p"
+              - "WEBDL-480p"
+          - name: "SDTV"
+          - name: "Unknown"
+            enabled: false
+
+    custom_format_groups:
+      add:
+        - trash_id: 158188097a58d7687dee647e04af0da3  # [Optional] Golden Rule HD
+        - trash_id: a23c8675c79118544fd74153394fa589  # [Unwanted] Unwanted Formats French
+        - trash_id: 59c3af66780d08332fdc64e68297098f  # [Unwanted] Unwanted Formats
+        - trash_id: 74aff4168620ed49dcc67e92b2c2a5b4  # [Optional] Language Profiles
+        - trash_id: 85fae4a2294965b75710ef2989c850eb  # [Streaming Services] HD/UHD boost
+      skip:
+        - abe720fab2d27682adc2a735136cec02  # [Streaming Services] General

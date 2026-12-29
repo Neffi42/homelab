@@ -380,6 +380,23 @@ resource "kanidm_oauth2_basic" "miniflux" {
   }
 }
 
+resource "kanidm_oauth2_public" "bazarr" {
+  name                  = "bazarr"
+  displayname           = "Bazarr"
+  image_path            = "${path.module}/icons/bazarr.svg"
+  origin                = var.bazarr_url
+  prefer_short_username = true
+
+  redirect_uris = [
+    "${var.bazarr_url}auth/oidc/callback"
+  ]
+
+  scope_map {
+    group  = kanidm_group.app_admins.id
+    scopes = ["openid", "profile", "email"]
+  }
+}
+
 resource "kanidm_oauth2_basic" "prowlarr" {
   name        = "prowlarr"
   displayname = "Prowlarr"

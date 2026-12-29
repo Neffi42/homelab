@@ -27,15 +27,6 @@ spec:
                   cp /seed/config.yaml /config/config/config.yaml
                   chown -R 1000:1000 /config/config
                 fi
-        pod:
-          # Hard, unlike the other Pi workloads: on oliver it would mount oliver's own NFS export.
-          nodeSelector:
-            kubernetes.io/hostname: raspberrypi
-          tolerations:
-            - key: dedicated
-              operator: Equal
-              value: slow-node
-              effect: NoSchedule
         containers:
           app:
             image:
@@ -94,11 +85,10 @@ spec:
             subPath: config.yaml
             readOnly: true
       # Same mount path as Radarr and Sonarr, so Bazarr finds and writes subtitles beside the media.
+      # Bazarr runs on oliver like Jellyfin: the claim is local to oliver, no NFS loopback.
       media:
-        type: nfs
-        server: 192.168.1.42
-        # /etc/exports.d/media.exports on oliver; recreating the media PVC changes this path.
-        path: /mnt/lacie/k3s/pvc-4909d4e3-5eec-4061-83f6-57c7354b1917_media_media
+        type: persistentVolumeClaim
+        existingClaim: media
         globalMounts:
           - path: /downloads
 

@@ -22,25 +22,6 @@ spec:
       namespace: media
   interval: 1h
   path: "./apps/oliver/media/jellyfin/app"
-  patches:
-    - patch: |
-        apiVersion: kopiur.home-operations.com/v1alpha1
-        kind: SnapshotPolicy
-        metadata:
-          name: not-used
-        spec:
-          mover:
-            securityContext:
-              runAsUser: 0
-              runAsGroup: 0
-              runAsNonRoot: false
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop: ["ALL"]
-              seccompProfile:
-                type: RuntimeDefault
-      target:
-        kind: SnapshotPolicy
   postBuild:
     substitute:
       APP: jellyfin

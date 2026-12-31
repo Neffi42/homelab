@@ -16,6 +16,22 @@ spec:
     image:
       repository: docker.io/jellyfin/jellyfin
       tag: "12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771"
+    deploymentStrategy:
+      type: Recreate
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+    jellyfin:
+      env:
+        - name: HOME
+          value: /config
     httpRoute:
       enabled: true
       parentRefs:

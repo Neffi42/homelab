@@ -46,7 +46,7 @@ spec:
           go2ptz:
             image:
               repository: code.neffi.fr/neffi42/go2ptz
-              tag: 0.1.0
+              tag: 0.1.0@sha256:797ed15e735b4df5244d43400e4e22c1d94645deb4ef412eb3da68fbffe15f56
             envFrom:
               - secretRef:
                   name: go2ptz-credentials

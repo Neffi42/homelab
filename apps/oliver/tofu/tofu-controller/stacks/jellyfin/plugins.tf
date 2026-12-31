@@ -70,6 +70,7 @@ resource "jellyfin_plugin_configuration" "sso" {
         NewPath                                    = true
         CanonicalLinks                             = { for login, id in jsondecode(var.sso_canonical_links) : login => replace(lower(id), "-", "") }
         DefaultUsernameClaim                       = "email"
+        DefaultProvider                            = "Jellyfin.Plugin.SSO_Auth.Api.SSOController" # not a password provider: Jellyfin refuses password logins
         DisableHttps                               = false
         DisablePushedAuthorization                 = false
         DoNotValidateEndpoints                     = false

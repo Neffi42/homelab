@@ -30,8 +30,7 @@ resource "jellyfin_plugin" "sso" {
   repository_url = jellyfin_plugin_repository.sso.url
 
   # Both only matter at install, and a change reinstalls the plugin: the live install still records
-  # the repository URL with a trailing space, and with the leftover 5.0.0.0 next to 5.1.1 Jellyfin
-  # lists the plugin as either "SSO Authentication" or "SSO-Auth".
+  # the repository URL with a trailing space.
   lifecycle {
     ignore_changes = [name, repository_url]
   }

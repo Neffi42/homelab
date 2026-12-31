@@ -15,6 +15,16 @@ spec:
       registry: code.forgejo.org
       repository: forgejo/forgejo
       tag: 17.0.5-rootless
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 2Gi
     persistence:
       enabled: true
       storageClass: local-path-oliver

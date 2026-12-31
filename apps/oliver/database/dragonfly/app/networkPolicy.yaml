@@ -1,5 +1,5 @@
 ---
-# Dragonfly has no password and holds Forgejo's sessions: only Forgejo may connect.
+# Dragonfly holds Forgejo's sessions: only Forgejo may connect.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

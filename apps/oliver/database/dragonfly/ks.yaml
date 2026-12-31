@@ -8,6 +8,7 @@ metadata:
 spec:
   dependsOn:
     - name: local-path
+    - name: external-secrets-config
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease

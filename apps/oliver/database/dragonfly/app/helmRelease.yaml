@@ -20,6 +20,12 @@ spec:
       - --proactor_threads=2
       - --lock_on_hashtags
 
+    passwordFromSecret:
+      enable: true
+      existingSecret:
+        name: dragonfly-credentials
+        key: password
+
     storage:
       enabled: true
       storageClassName: local-path-oliver

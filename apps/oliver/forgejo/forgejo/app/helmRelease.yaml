@@ -69,6 +69,8 @@ spec:
       additionalConfigSources:
         - secret:
             secretName: forgejo-db-credentials
+        - secret:
+            secretName: forgejo-dragonfly-credentials
       additionalConfigFromEnvs:
         - name: FORGEJO__METRICS__TOKEN
           valueFrom:
@@ -83,13 +85,10 @@ spec:
           DESCRIPTION: *appName
         cache:
           ADAPTER: redis
-          HOST: &dragonfly redis://dragonfly.database.svc:6379/2?pool_size=100&idle_timeout=180s
         queue:
           TYPE: redis
-          CONN_STR: *dragonfly
         session:
           PROVIDER: redis
-          PROVIDER_CONFIG: *dragonfly
         cron.archive_cleanup:
           ENABLED: true
           RUN_AT_START: true

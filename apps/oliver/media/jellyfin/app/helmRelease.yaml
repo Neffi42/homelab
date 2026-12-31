@@ -19,6 +19,9 @@ spec:
     httpRoute:
       enabled: true
       parentRefs:
+        - name: public
+          namespace: network
+          sectionName: https
         - name: private
           namespace: network
           sectionName: https

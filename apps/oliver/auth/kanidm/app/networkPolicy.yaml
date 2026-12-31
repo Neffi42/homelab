@@ -1,0 +1,12 @@
+---
+# Kanidm only answers requests: it opens no connection itself.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kanidm-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kanidm
+      app.kubernetes.io/instance: kanidm
+  policyTypes: ["Egress"]

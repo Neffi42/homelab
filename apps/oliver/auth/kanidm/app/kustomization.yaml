@@ -6,6 +6,7 @@ resources:
   - ./backendTLSPolicy.yaml
   - ./certificate.yaml
   - ./helmRelease.yaml
+  - ./networkPolicy.yaml
 
 configMapGenerator:
   - name: kanidm-config

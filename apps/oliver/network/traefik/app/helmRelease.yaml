@@ -44,6 +44,10 @@ spec:
       sysctls:
         - name: net.ipv4.ip_unprivileged_port_start
           value: "0"
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
     # A Gateway listener's port must equal its entrypoint's container port; the Service maps the
     # client-facing port to it (only the UDP entrypoints differ).
     # UDP entrypoints must not share a container port with any TCP listener: the Gateway provider

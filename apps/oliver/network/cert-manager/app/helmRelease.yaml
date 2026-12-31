@@ -29,6 +29,10 @@ spec:
                 - key: kubernetes.io/hostname
                   operator: In
                   values: [raspberrypi]
+    webhook:
+      resources:
+        requests:
+          memory: 64Mi
     cainjector:
       tolerations:
         - key: dedicated

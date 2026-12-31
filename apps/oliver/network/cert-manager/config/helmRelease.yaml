@@ -13,6 +13,10 @@ spec:
     certManager:
       namespace: network
       serviceAccountName: cert-manager
+    pod:
+      resources:
+        requests:
+          memory: 64Mi
     issuers:
       - name: le-prod
         create: true

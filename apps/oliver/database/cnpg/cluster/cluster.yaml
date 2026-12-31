@@ -14,6 +14,10 @@ spec:
   storage:
     storageClass: local-path-oliver
     size: 8Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true

@@ -27,3 +27,8 @@ import {
   to = seerr_user_permissions.cla
   id = "2"
 }
+
+import {
+  to = seerr_notification_discord.this
+  id = "discord"
+}

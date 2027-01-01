@@ -27,3 +27,9 @@ variable "sonarr_api_key" {
   type        = string
   sensitive   = true
 }
+
+variable "discord_webhook_url" {
+  description = "Discord webhook URL for Seerr notifications"
+  type        = string
+  sensitive   = true
+}

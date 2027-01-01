@@ -16,6 +16,12 @@ variable "cla_mail" {
   sensitive   = true
 }
 
+variable "khad_mail" {
+  description = "Khad's email"
+  type        = string
+  sensitive   = true
+}
+
 variable "forgejo_url" {
   description = "Url of the Forgejo instance to administrate"
   type        = string

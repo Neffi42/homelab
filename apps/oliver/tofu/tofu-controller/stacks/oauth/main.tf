@@ -41,6 +41,12 @@ resource "kanidm_person" "cla" {
   mail        = [var.cla_mail]
 }
 
+resource "kanidm_person" "khad" {
+  name        = "khad"
+  displayname = "Khad"
+  mail        = [var.khad_mail]
+}
+
 resource "kanidm_person" "bot_oliver" {
   name        = "bot-oliver"
   displayname = "Bot Oliver"
@@ -104,6 +110,7 @@ resource "kanidm_group" "jellyfin_users" {
   members = [
     kanidm_person.neffi.id,
     kanidm_person.cla.id,
+    kanidm_person.khad.id,
   ]
 }
 

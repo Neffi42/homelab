@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./ociRepository.yaml
   - ./helmRelease.yaml
+  - ./networkPolicy.yaml

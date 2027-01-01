@@ -9,3 +9,4 @@ resources:
   - ./databases.yaml
   - ./pooler.yaml
   - ./scheduledBackup.yaml
+  - ./networkPolicy.yaml

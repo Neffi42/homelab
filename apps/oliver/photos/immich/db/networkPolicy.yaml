@@ -1,0 +1,45 @@
+---
+# The Immich PostgreSQL instance manager only talks to the Kubernetes API and its cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: immich-db-egress
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: immich-db
+      cnpg.io/podRole: instance
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 10.43.0.1/32
+      ports:
+        - port: 443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 192.168.1.42/32
+      ports:
+        - port: 6443
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: immich-db
+              cnpg.io/podRole: instance
+      ports:
+        - port: 5432
+          protocol: TCP

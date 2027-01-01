@@ -339,26 +339,6 @@ resource "kanidm_oauth2_basic" "dufs" {
   }
 }
 
-resource "kanidm_oauth2_basic" "firefox" {
-  name        = "firefox"
-  displayname = "firefox"
-  image_path  = "${path.module}/icons/firefox.svg"
-  origin      = var.firefox_url
-
-  redirect_uris = [
-    "${var.firefox_url}oauth2/callback"
-  ]
-
-  scope_map {
-    group  = kanidm_group.app_admins.id
-    scopes = ["openid", "profile", "email", "groups_name"]
-  }
-
-  lifecycle {
-    replace_triggered_by = [terraform_data.oauth2_client_rotation["firefox"]]
-  }
-}
-
 resource "kanidm_oauth2_basic" "miniflux" {
   name                  = "miniflux"
   displayname           = "Miniflux"
@@ -587,7 +567,6 @@ locals {
   oauth2_basic_clients = {
     continuwuity = kanidm_oauth2_basic.continuwuity
     dufs         = kanidm_oauth2_basic.dufs
-    firefox      = kanidm_oauth2_basic.firefox
     flux         = kanidm_oauth2_basic.flux
     forgejo      = kanidm_oauth2_basic.forgejo
     grafana      = kanidm_oauth2_basic.grafana
@@ -607,7 +586,6 @@ locals {
   oauth2_client_rotation = {
     continuwuity = 1
     dufs         = 1
-    firefox      = 1
     flux         = 1
     forgejo      = 1
     grafana      = 1

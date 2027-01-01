@@ -64,12 +64,6 @@ variable "dufs_url" {
   default     = "https://media.neffi.fr/"
 }
 
-variable "firefox_url" {
-  description = "Url of the firefox instance to administrate"
-  type        = string
-  default     = "https://firefox.neffi.fr/"
-}
-
 variable "miniflux_url" {
   description = "Url of the Miniflux instance"
   type        = string

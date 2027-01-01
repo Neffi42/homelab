@@ -135,7 +135,7 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
     an `ExtensionRef` filter on the HTTPRoute rule (same namespace as the route).
   - Dashboard: `traefik.neffi.fr` on `private` (HTTPRoute to `api@internal`, allowed by
     `crossProviderNamespaces: [network]`), behind the oauth2-proxy component on `traefik-config`.
-- Auth on routes (lessons from the Envoy → Traefik switch, where files/firefox/cam were briefly
+- Auth on routes (lessons from the Envoy → Traefik switch, where services were briefly
   served without auth):
   - When the auth mechanism changes, ship the route changes first (they fail closed on the old
     controller) and move the Gateways in a later step, never in the same reconcile.
@@ -258,8 +258,9 @@ NetworkPolicy. An app is not done until both are in place or an exception is lis
 - Known non-root exceptions: `local-path-provisioner` (root on the host hostPath), `svclb-*` (k3s ServiceLB),
   `gluetun` in the qbittorrent pod (`NET_ADMIN` + `/dev/net/tun`), `ferdium` (its entrypoint runs
   `chown -R root /app/recipes` and `npm i -g pnpm` on every start), and LinuxServer.io images (`bazarr`,
-  `prowlarr`, `radarr`, `sonarr`, `firefox`, qbittorrent's app container) which start s6 as root and drop to
-  `PUID`/`PGID`; making them non-root needs an image swap. `coredns`/`metrics-server` are k3s-owned. Add new
+  `prowlarr`, `radarr`, `sonarr`, qbittorrent's app container) which start s6 as root and drop to
+  `PUID`/`PGID`; making them non-root needs an image swap or the image's non-root mode with `/run` owned by
+  that UID. `coredns`/`metrics-server` are k3s-owned. Add new
   exceptions to this list instead of silently skipping the rule.
 - Validate with `flux build kustomization <name> --path <dir> --kustomization-file <ks.yaml> --dry-run`.
 

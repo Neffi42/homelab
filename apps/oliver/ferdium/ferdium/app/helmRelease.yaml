@@ -106,8 +106,6 @@ spec:
             app:
               - path: /data
                 subPath: data
-              - path: /tmp/ferdium-server/uploads
-                subPath: uploads
       tmp:
         type: emptyDir
         globalMounts:

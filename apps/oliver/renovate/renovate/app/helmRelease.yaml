@@ -19,6 +19,16 @@ spec:
           ttlSecondsAfterFinished: 86400
           successfulJobsHistory: 1
           failedJobsHistory: 1
+        pod:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12021
+            runAsGroup: 12021
+            fsGroup: 12021
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
         containers:
           renovate:
             image:
@@ -33,6 +43,11 @@ spec:
             envFrom:
               - secretRef:
                   name: renovate-credentials
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             resources:
               requests:
                 cpu: 25m

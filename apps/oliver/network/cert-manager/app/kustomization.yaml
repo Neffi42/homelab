@@ -6,3 +6,4 @@ resources:
   - ./helmRepository.yaml
   - ./helmRelease.yaml
   - ./clusterIssuer.yaml
+  - ./networkPolicy.yaml

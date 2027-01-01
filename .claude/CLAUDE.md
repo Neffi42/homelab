@@ -257,11 +257,8 @@ NetworkPolicy. An app is not done until both are in place or an exception is lis
 - Loopback traffic inside a pod is not affected by NetworkPolicy, and all containers in a pod share one policy.
 - Known non-root exceptions: `local-path-provisioner` (root on the host hostPath), `svclb-*` (k3s ServiceLB),
   `gluetun` in the qbittorrent pod (`NET_ADMIN` + `/dev/net/tun`), `ferdium` (its entrypoint runs
-  `chown -R root /app/recipes` and `npm i -g pnpm` on every start), and LinuxServer.io images (`bazarr`,
-  `prowlarr`, `radarr`, `sonarr`, qbittorrent's app container) which start s6 as root and drop to
-  `PUID`/`PGID`; making them non-root needs an image swap or the image's non-root mode with `/run` owned by
-  that UID. `coredns`/`metrics-server` are k3s-owned. Add new
-  exceptions to this list instead of silently skipping the rule.
+  `chown -R root /app/recipes` and `npm i -g pnpm` on every start). `coredns`/`metrics-server` are k3s-owned.
+  Add new exceptions to this list instead of silently skipping the rule.
 - Validate with `flux build kustomization <name> --path <dir> --kustomization-file <ks.yaml> --dry-run`.
 
 ### Reusable Kustomize Components (`apps/components/`)

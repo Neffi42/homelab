@@ -256,7 +256,8 @@ NetworkPolicy. An app is not done until both are in place or an exception is lis
   `apps/components/oauth2-proxy` ships its own egress policy; don't copy it into each app.
 - Loopback traffic inside a pod is not affected by NetworkPolicy, and all containers in a pod share one policy.
 - Known non-root exceptions: `local-path-provisioner` (root on the host hostPath), `svclb-*` (k3s ServiceLB),
-  `gluetun` in the qbittorrent pod (`NET_ADMIN` + `/dev/net/tun`), and LinuxServer.io images (`bazarr`,
+  `gluetun` in the qbittorrent pod (`NET_ADMIN` + `/dev/net/tun`), `ferdium` (its entrypoint runs
+  `chown -R root /app/recipes` and `npm i -g pnpm` on every start), and LinuxServer.io images (`bazarr`,
   `prowlarr`, `radarr`, `sonarr`, `firefox`, qbittorrent's app container) which start s6 as root and drop to
   `PUID`/`PGID`; making them non-root needs an image swap. `coredns`/`metrics-server` are k3s-owned. Add new
   exceptions to this list instead of silently skipping the rule.

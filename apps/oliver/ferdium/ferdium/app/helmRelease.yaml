@@ -13,17 +13,21 @@ spec:
   values:
     defaultPodOptions:
       securityContext:
-        runAsUser: 0
-        runAsGroup: 0
-        fsGroup: 0
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
     controllers:
       ferdium:
         strategy: RollingUpdate
         containers:
           app:
             image:
-              repository: docker.io/ferdium/ferdium-server
-              tag: 2.0.15
+              repository: ghcr.io/neffi42/ferdium-server
+              tag: latest@sha256:a038790aa01152f9d35bfb6760e372cb5c849c06d39809c396321df4508b0083
             restartPolicy: Always
             env:
               - name: TZ
@@ -59,6 +63,11 @@ spec:
             envFrom:
               - secretRef:
                   name: &dbSecret ferdium-credentials
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             probes:
               liveness: &probe
                 enabled: true
@@ -79,47 +88,6 @@ spec:
               limits:
                 cpu: 250m
                 memory: 512Mi
-      db-patcher:
-        type: job
-        annotations:
-          helm.sh/hook: post-install,post-upgrade
-          helm.sh/hook-delete-policy: before-hook-creation
-        containers:
-          patcher:
-            image:
-              repository: docker.io/postgres
-              tag: 19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
-            command:
-              - /bin/sh
-              - -c
-              - |
-                echo "Waiting for Ferdium to run database migrations..."
-                until psql -c '\d users' > /dev/null 2>&1; do
-                  sleep 5
-                done
-                echo "Table found. Applying schema patch..."
-                psql -c 'ALTER TABLE users ALTER COLUMN password TYPE VARCHAR(254), ALTER COLUMN password SET NOT NULL;'
-                echo "Patch applied successfully. Exiting cleanly."
-            env:
-              - name: PGHOST
-                value: *dbHost
-              - name: PGPORT
-                value: *dbPort
-              - name: PGDATABASE
-                value: *dbName
-              - name: PGUSER
-                value: *dbUser
-              - name: PGPASSWORD
-                valueFrom:
-                  secretKeyRef:
-                    name: *dbSecret
-                    key: DB_PASSWORD
-            resources:
-              requests:
-                cpu: 10m
-                memory: 32Mi
-              limits:
-                memory: 64Mi
     service:
       ferdium:
         controller: ferdium
@@ -138,10 +106,12 @@ spec:
             app:
               - path: /data
                 subPath: data
-              - path: /app/recipes
-                subPath: recipes
-              - path: /app/build/tmp/uploads
+              - path: /tmp/ferdium-server/uploads
                 subPath: uploads
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
     route:
       http:
         kind: HTTPRoute

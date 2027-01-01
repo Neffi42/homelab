@@ -10,6 +10,14 @@ spec:
     name: flaresolverr
   interval: 1h
   values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
     controllers:
       flaresolverr:
         containers:
@@ -32,6 +40,11 @@ spec:
                   timeoutSeconds: 5
                   failureThreshold: 3
               readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             resources:
               requests:
                 cpu: 100m
@@ -39,6 +52,12 @@ spec:
               # Each challenge runs a headless Chromium; the limit restarts it if it leaks.
               limits:
                 memory: 1536Mi
+
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
 
     # In-cluster only, for Prowlarr's indexer proxy: no route.
     service:

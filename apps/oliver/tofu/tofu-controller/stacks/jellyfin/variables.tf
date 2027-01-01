@@ -28,12 +28,6 @@ variable "oidc_client_secret" {
   sensitive   = true
 }
 
-variable "sso_canonical_links" {
-  description = "JSON object of SSO login (email) to Jellyfin user ID, as the SSO-Auth plugin recorded them"
-  type        = string
-  sensitive   = true
-}
-
 variable "opensubtitles_username" {
   description = "OpenSubtitles.com account used by the Open Subtitles plugin"
   type        = string

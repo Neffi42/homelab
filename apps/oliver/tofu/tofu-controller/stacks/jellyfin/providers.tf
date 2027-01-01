@@ -6,6 +6,10 @@ terraform {
       source  = "ThePhaseless/jellyfin"
       version = "0.9.0"
     }
+    http = {
+      source  = "hashicorp/http"
+      version = "~> 3.5"
+    }
   }
 
   backend "kubernetes" {

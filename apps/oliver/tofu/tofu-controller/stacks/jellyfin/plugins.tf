@@ -36,8 +36,20 @@ resource "jellyfin_plugin" "sso" {
   }
 }
 
-# Jellyfin replaces the whole plugin configuration on update: CanonicalLinks must list every
-# SSO user, or they lose their link to their Jellyfin account.
+# The SSO plugin adds CanonicalLinks on each login, and Jellyfin replaces the whole plugin
+# configuration on update: read the live map so a plan or update never drops user links.
+data "http" "sso_plugin_configuration" {
+  url = "${var.jellyfin_endpoint}/Plugins/${jellyfin_plugin.sso.id}/Configuration"
+
+  request_headers = {
+    Authorization = "MediaBrowser Token=${var.jellyfin_api_key}"
+  }
+}
+
+locals {
+  sso_canonical_links = try(jsondecode(data.http.sso_plugin_configuration.response_body).OidConfigs.kanidm.CanonicalLinks, null)
+}
+
 resource "jellyfin_plugin_configuration" "sso" {
   plugin_id = jellyfin_plugin.sso.id
 
@@ -67,7 +79,7 @@ resource "jellyfin_plugin_configuration" "sso" {
         OidScopes                                  = ["openid", "email", "profile", "groups_name"]
         OverrideDefaultScopes                      = false
         NewPath                                    = true
-        CanonicalLinks                             = { for login, id in jsondecode(var.sso_canonical_links) : login => replace(lower(id), "-", "") }
+        CanonicalLinks                             = { for login, id in(local.sso_canonical_links == null ? {} : local.sso_canonical_links) : login => replace(lower(id), "-", "") }
         DefaultUsernameClaim                       = "email"
         DefaultProvider                            = "Jellyfin.Plugin.SSO_Auth.Api.SSOController" # not a password provider: Jellyfin refuses password logins
         DisableHttps                               = false

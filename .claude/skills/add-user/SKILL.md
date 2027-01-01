@@ -7,17 +7,10 @@ description: Register a new person in Kanidm through the oauth OpenTofu stack (p
 
 Collect only what is missing:
 - Kanidm username and display name.
-- Bitwarden secret UUID of their email. If absent, look for `kanidm-mail-<name>` in
-  both projects that ESO reads, `homelab` (`9c2dcea8-a6e0-47f8-9d30-b3f40145c63b`) and
-  `ci-write` (`94043aae-da1a-4c68-adac-b50700d2311a`):
-  ```bash
-  export BWS_ACCESS_TOKEN=$(kubectl -n security get secret bitwarden-access-token -o jsonpath='{.data.token}' | base64 -d)
-  for p in 9c2dcea8-a6e0-47f8-9d30-b3f40145c63b 94043aae-da1a-4c68-adac-b50700d2311a; do
-    bws --server-url https://vault.bitwarden.eu secret list "$p" -o json \
-      | jq -r '.[] | [.id,.key] | @tsv' | grep kanidm-mail
-  done
-  ```
-  That token is read-only. If the secret is missing, the user creates it in Bitwarden.
+- Bitwarden secret UUID of their email. If absent, look for `kanidm-mail-<name>` across
+  both projects that ESO reads with the read-only token (`security/bitwarden-access-token`),
+  using the list command and project UUIDs in the `bitwarden-secrets` skill. If the secret
+  is missing, the user creates it in Bitwarden.
 - Apps they need (table below).
 
 ## Apps to Kanidm groups

@@ -2,6 +2,18 @@
 
 This file provides guidance to AI coding agents when working with code in this repository.
 
+## Skills
+
+Procedures and branch-specific reference live under `.claude/skills/`:
+
+- `new-workload` — adding an app under `apps/oliver` (layout, `ks.yaml`, hardening and egress templates, components).
+- `tofu-stack` — editing a stack under `apps/oliver/tofu/tofu-controller`, adding or rotating Kanidm OAuth2 clients, reading stored plans.
+- `bitwarden-secrets` — looking up, creating or reading Bitwarden Secrets Manager secrets (`bws`).
+- `rebuild-cluster` — rebuilding oliver from scratch (flux-operator bootstrap, the two bootstrap secrets).
+- `monitoring` — the monitoring stack on the `monitoring` branch (VictoriaMetrics, Grafana, alerts).
+- `add-user` — adding a homelab user in Kanidm.
+- `immich-ml` — Immich ML and the workstation node.
+
 ## What this is
 
 GitOps homelab config for one Flux-managed k3s cluster (`oliver`), spanning an amd64
@@ -29,8 +41,8 @@ There is no linter/test runner in this repo. Validate changes by:
   actually reflects `spec.components`/`postBuild.substitute`/`dependsOn`-aware output; required for anything
   wired through `apps/components/`, optional (but still useful) otherwise.
 - `tofu -chdir=apps/oliver/tofu/tofu-controller/stacks/<stack> init -backend=false && tofu -chdir=… validate`
-  — for the OpenTofu stacks. Never `apply` locally; see below. In the sandbox, provider plugins need an
-  unsandboxed run (go-plugin listens on a unix socket in `$TMPDIR`).
+  — for the OpenTofu stacks. Never `apply` locally; see the `tofu-stack` skill. In the sandbox, provider
+  plugins need an unsandboxed run (go-plugin listens on a unix socket in `$TMPDIR`).
 
 YAML files carry `# yaml-language-server: $schema=...` comment headers pointing at
 `schemas.neffi.fr` (custom, for CRDs like HelmRelease/OCIRepository/ExternalSecret/Gateway) or
@@ -74,24 +86,16 @@ HelmRelease, adopting the Helm release created at bootstrap time). Its status we
 impersonated and bound to `flux-web-admin`). That category deliberately has **no `namespace.yaml`** —
 `flux-system` is part of the distribution manifests the operator owns.
 
-Rebuilding the cluster from scratch starts with the `gateway-api-crd` drop-in on oliver before k3s first
-starts (see Gateway API CRDs above), then four manual steps, then git takes over:
-
-1. `helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator -n flux-system --create-namespace`
-2. create the `flux-system` Secret (Forgejo token) — one of the **two pieces of state with no source of
-   truth in this repo**, no `ExternalSecret` produces it:
-   `flux-operator create secret basic-auth flux-system -n flux-system --username=git --password-stdin`
-3. create the `security/bitwarden-access-token` Secret (Bitwarden Secrets Manager machine-account
-   token, the other one): the `bitwarden-secretsmanager` ClusterSecretStore reads it, so every
-   `ExternalSecret` stays unsynced until it exists:
-   `kubectl create namespace security && kubectl -n security create secret generic bitwarden-access-token --from-file=token=/dev/stdin`
-4. `kubectl apply -f flux/oliver/flux-instance.yaml`
+Two pieces of state have no source of truth in this repo: the `flux-system` Forgejo basic-auth Secret
+and the `security/bitwarden-access-token` Secret. Rebuilding the cluster from scratch (host drop-in
+above, bootstrap install, those secrets, the `FluxInstance` apply) is the `rebuild-cluster` skill.
 
 ### App directory pattern
 
 Some apps split `app/` (workload) from `config/` (CRs applied after, e.g. cert-manager's
 ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustomizations with a
-`dependsOn` between them — follow the existing app's split rather than inventing a new shape.
+`dependsOn` between them — follow the existing app's split rather than inventing a new shape. Full
+recipe: `new-workload` skill.
 
 ### Conventions to match
 
@@ -104,8 +108,8 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   reports real readiness, not just "applied".
 - Secrets are never inline. `ExternalSecret` resources pull from the `bitwarden-secretsmanager`
   `ClusterSecretStore` by opaque UUID `remoteRef.key`; there's no local mapping of UUID -> human
-  label other than the secret's name in Bitwarden itself. Create new ones with `bws` (see
-  Bitwarden Secrets Manager below).
+  label other than the secret's name in Bitwarden itself. Create new ones with `bws` (see the
+  `bitwarden-secrets` skill).
 - HelmRelease uses `chartRef: {kind: OCIRepository, name: ...}` against a per-app `OCIRepository`
   pinned to a specific chart tag/digest — this is what Renovate's `flux`/`docker` managers bump
   (see `renovate.json`'s custom regex manager for the Forgejo image+digest pair specifically).
@@ -145,42 +149,27 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   - Put the auth filter (`ExtensionRef` to the oauth2-proxy `Middleware`) on the catch-all rule and
     leave only `/oauth2/` unfiltered: a missing Middleware disables only its own rule in Traefik,
     and requests fall through to any broader rule.
-- **Node scheduling**: `raspberrypi` (the arm64 agent node) carries the taint
-  `dedicated=slow-node:NoSchedule` — its SD card has almost no free space and its old HDD has a
-  history of read-only-remount failures, so nothing PVC-backed should ever land there. PVC-less
-  workloads opt in with a matching `toleration` plus a *preferred* nodeAffinity on
-  `kubernetes.io/hostname In [raspberrypi]`, never a hard `nodeSelector`, so they fall back to
-  oliver when the Pi is down. Deployments stay on oliver after a failover until they're restarted.
-  Currently opted in: the Forgejo Actions runner controller (`apps/oliver/forgejo-runner/`;
-  the `docker` dind job podspec deliberately is not — image builds took 25+ min on the Pi),
-  the external-secrets controller/cert-controller/bitwarden-sdk-server, the cert-manager
-  controller/cainjector, reloader, element-web, plugin-barman-cloud, rclone-s3, mautrix-whatsapp,
-  the kopiur controller (not its webhook), Prowlarr, and the monitoring pieces without a PVC (vmagent, vmalert,
-  Alertmanager, the internal VMAuth, kube-state-metrics, matrix-alertmanager-receiver, Grafana).
-  Grafana's cold start on the Pi (458 MB image, sqlite migrations, plugin install) outlasts its
-  liveness probe, so it carries a 10 min `startupProbe`; it moved there because oliver's 7.5 GiB was
-  swapping (2026-12-12).
-  The vlagent and node-exporter DaemonSets tolerate the taint so they cover both nodes. The per-app oauth2-proxy pods (`apps/components/oauth2-proxy`),
-  Miniflux and the runner's `default` job podspec only carry the toleration, no preferred affinity:
-  the scheduler picks either node. **Never** move admission
-  webhooks (cert-manager, external-secrets, kopiur, trust-manager, victoria-metrics-operator, cnpg-operator, whose webhook runs in-process)
-  or anything on the ingress/recovery path (Traefik, Flux, CoreDNS) there: with `failurePolicy: Fail`,
-  a flaky Pi would block API writes cluster-wide. `default` runner jobs can land on
-  either arch, so they must not assume one; `docker` (dind) jobs always run on amd64 oliver, so image
-  builds still need an explicit `--platform` for arm64 output. Everything without the
-  toleration stays on oliver. CPU-heavy jobs don't belong on the Pi either: Renovate
-  pinned a full core there and ran 4x+ longer than on oliver, so it was moved back.
-  FlareSolverr too: on the Pi, each Chromium start took 12-28 s and Cloudflare challenges timed out
-  at 120 s (2026-12-13).
-  Exception: the Immich `worker-pi` job worker has a hard nodeSelector on the Pi and `limits.cpu: "2"`.
-  It mounts oliver's NFS exports, so falling back to oliver would make oliver mount its own export (see NFS below).
-  Radarr (`apps/oliver/media/radarr`) has the same hard nodeSelector for the same reason. It has no PVC: settings
-  in Postgres (`radarr_main`/`radarr_log` on `cnpg-cluster`) and env vars, `/config` is an `emptyDir`.
-  Sonarr (`apps/oliver/media/sonarr`) follows the same pattern (`sonarr_main`/`sonarr_log`). Sonarr has no native
-  OIDC, so its login is the oauth2-proxy component with `SONARR__AUTH__METHOD: External`, like Prowlarr.
+- **Node scheduling**: `raspberrypi` (arm64 agent) carries the taint `dedicated=slow-node:NoSchedule` —
+  its SD card has almost no free space and its old HDD has remounted read-only before, so nothing
+  PVC-backed lands there. PVC-less workloads opt in with a matching `toleration` plus a *preferred*
+  nodeAffinity on `kubernetes.io/hostname In [raspberrypi]`, never a hard `nodeSelector`, so they fall
+  back to oliver when the Pi is down; deployments stay on oliver after a failover until restarted.
+  The per-app oauth2-proxy pods, Miniflux and the runner's `default` job podspec carry the toleration
+  only (scheduler picks either node). DaemonSets that must cover both nodes (vlagent, node-exporter)
+  tolerate the taint. Everything else stays on oliver. **Never** put admission webhooks (cert-manager,
+  external-secrets, kopiur, trust-manager, victoria-metrics-operator, cnpg-operator) or the
+  ingress/recovery path (Traefik, Flux, CoreDNS) on the Pi: with `failurePolicy: Fail`, a flaky Pi
+  blocks API writes cluster-wide. CPU-heavy jobs stay off the Pi (Renovate, FlareSolverr). `default`
+  runner jobs can land on either arch; `docker` (dind) jobs always run on amd64 oliver, so image builds
+  need an explicit `--platform` for arm64 output. Exception: Immich `worker-pi` and Radarr/Sonarr carry
+  a hard nodeSelector on the Pi because they mount oliver's NFS exports, and falling back to oliver
+  would make oliver mount its own export (see NFS below). Radarr/Sonarr have no PVC: settings in
+  Postgres (`radarr_main`/`radarr_log`, `sonarr_main`/`sonarr_log` on `cnpg-cluster`), `/config` is an
+  `emptyDir`; Sonarr has no native OIDC, so it uses the oauth2-proxy component with
+  `SONARR__AUTH__METHOD: External`, like Prowlarr.
 - Auth: Kanidm (`apps/oliver/auth/kanidm`) is the OIDC provider; app OAuth2 clients/groups are
   provisioned in the `oauth` tofu stack, not in the app's own Kustomization — adding a new OIDC-integrated
-  app means adding a `kanidm_oauth2_basic` + `kanidm_group` there too.
+  app means adding a `kanidm_oauth2_basic` + `kanidm_group` there too (see the `tofu-stack` skill).
 - Internal TLS: in-cluster certs come from the `internal-ca` ClusterIssuer (`apps/oliver/network/cert-manager/app`).
   Its public cert reaches other namespaces as ConfigMap `internal-ca` (key `ca.crt`), written by trust-manager's
   `internal-ca` Bundle (`apps/oliver/network/trust-manager/config`). A new consumer widens that Bundle's
@@ -258,6 +247,7 @@ NetworkPolicy. An app is not done until both are in place or an exception is lis
 - Known non-root exceptions: `local-path-provisioner` (root on the host hostPath), `svclb-*` (k3s ServiceLB),
   `gluetun` in the qbittorrent pod (`NET_ADMIN` + `/dev/net/tun`). `coredns`/`metrics-server` are k3s-owned.
   Add new exceptions to this list instead of silently skipping the rule.
+- Templates and the full recipe: `new-workload` skill.
 - Validate with `flux build kustomization <name> --path <dir> --kustomization-file <ks.yaml> --dry-run`.
 
 ### Reusable Kustomize Components (`apps/components/`)
@@ -309,40 +299,6 @@ using the app's own Kanidm client (`${APP}`, secret `${APP}-oauth-credentials`, 
 CRD). The app's HTTPRoute must send `PathPrefix /oauth2/` to `${APP}-oauth2-proxy:4180` unfiltered and
 put an `ExtensionRef` filter to the Middleware on its other rules.
 
-## Monitoring (`apps/oliver/monitoring`)
-
-Removed from `main` and the cluster on 2026-12-12: oliver lacked the RAM. The manifests live on the
-`monitoring` branch; this section describes that branch. Until it comes back, the only alerting left is
-the Flux `Alert` to Matrix (`flux-system/matrix`).
-
-One `victoria-metrics-k8s-stack` release (`victoria-metrics`) runs the VictoriaMetrics operator, which
-manages VMSingle (metrics, 90d) and VLSingle (logs, 14d, both on `local-path-oliver`), plus vmagent,
-vlagent, vmalert and Alertmanager as CRs. Grafana is the chart's subchart at `grafana.neffi.fr` on
-`private`. It has no database: dashboards and datasources come from ConfigMaps (the chart's sync Job
-fetches the upstream ones and its rules at deploy time), so anything changed in the UI is lost on restart.
-Own dashboards are JSON files in `victoria-metrics/config/dashboards/`, each with a `configMapGenerator`
-entry labelled `grafana_dashboard: "1"` (datasource uid `VictoriaMetrics`).
-New scrape targets are `VMServiceScrape`/`VMPodScrape` objects. They live in `victoria-metrics/config`
-(Kustomization `victoria-metrics-config`), each in its target's namespace, so no app's Kustomization
-depends on the stack's CRDs. A metrics endpoint reachable through a `public` route needs a bearer token
-(Forgejo, continuwuity: ESO `Password` generator, Secret read by both the app and the scrape). The operator would convert
-prometheus-operator `ServiceMonitor`s, but their CRDs aren't installed, so chart `serviceMonitor` toggles
-don't work here. Alertmanager posts to Matrix through `matrix-alertmanager-receiver` (the `@alerts` bot,
-same room and token as the Flux `Alert`). `Watchdog`, `InfoInhibitor` and `severity=info` go to a
-blackhole receiver. Disable a noisy default rule with `defaultRules.rules.<AlertName>.enabled: false`.
-Homelab-specific alerts (Flux, ESO, cert-manager, kopiur, cnpg backups, disk usage and read-only mounts) are
-the `homelab` VMRule in `victoria-metrics/config/rules.yaml`; they replaced the old `cluster-check` and
-`disk-check` CronJobs. Controller metrics name the object's namespace `exported_namespace`: rules copy it to
-`namespace` with `label_replace`, since the Matrix message shows `namespace`.
-Log alerts are groups with `type: vlogs` in the same VMRule: vmalert sends them through the internal
-VMAuth to vlsingle and appends `_time:<group interval>` itself, so the expr has no time filter. The expr
-must end in `stats` + `filter`; `rename` dotted fields (`kubernetes.pod_name`) before they become labels.
-Control-plane metrics are deliberately cut (oliver ran out of RAM at 238k series, 2026-12-12):
-`kubeApiServer.enabled: false` (also drops its rule groups and dashboard), and the kubelet `/metrics`
-scrape keeps only kubelet's own families, because k3s serves its whole process registry there.
-Grafana's self-scrape is off too. Query series counts with `/api/v1/status/tsdb`, never with
-`count by (__name__)` over all series: that query OOM-killed vmsingle.
-
 ## DNS (external-dns)
 
 Records are derived from HTTPRoutes by two external-dns releases in `apps/oliver/network/external-dns`
@@ -370,14 +326,14 @@ neither release enables the `crd` source today.
 namespace `tofu`) applies each stack under `stacks/<name>` from a `Terraform` object in `config/`,
 using the `flux-system` GitRepository as source:
 
-- `oauth` — Kanidm persons/groups/OAuth2 clients (see above).
-  Each client is also listed in `local.oauth2_basic_clients`, which writes its secret to Bitwarden
-  Secrets Manager (`bitwarden_secret`, UUIDs in the `oauth2_client_secret_ids` output) for the
-  app's `ExternalSecret`. The Kanidm provider only reads a client secret on create, so rotating means
-  replacing the client: bump the client's number in `local.oauth2_client_rotation` and push (each
-  client has `replace_triggered_by` on its `terraform_data.oauth2_client_rotation` entry). A new client
-  needs its entry and its `lifecycle` block in two separate pushes: OpenTofu also fires
-  `replace_triggered_by` when the referenced resource is created.
+- `oauth` — Kanidm persons/groups/OAuth2 clients. Each client is also listed in
+  `local.oauth2_basic_clients`, which writes its secret to Bitwarden Secrets Manager
+  (`bitwarden_secret`, UUIDs in the `oauth2_client_secret_ids` output) for the app's `ExternalSecret`.
+  The Kanidm provider only reads a client secret on create, so rotating means replacing the client:
+  bump the client's number in `local.oauth2_client_rotation` and push (each client has
+  `replace_triggered_by` on its `terraform_data.oauth2_client_rotation` entry). A new client needs its
+  entry and its `lifecycle` block in two separate pushes: OpenTofu also fires `replace_triggered_by`
+  when the referenced resource is created.
 - `seerr` — Seerr main settings, Jellyfin connection and libraries, Radarr/Sonarr defaults, and
   `cla` permissions. The live objects are imported into state; user 1 (API-key owner) stays
   unmanaged because Seerr v3.5.2 rejects self permission changes. `extra_payload_json` keeps the
@@ -397,37 +353,17 @@ values from ESO. State: `kubernetes` backend, `tofu/tfstate-default-<secretSuffi
 block in each stack is overridden by the controller's `backend_override.tf`). Runners only exist in
 `tofu` (`namespacedRoleBindings: true`, so they can only read Secrets there).
 
-Never run `tofu apply` locally — the controller is the only writer to state. To read a stored plan,
-use the runner's OpenTofu version (`ghcr.io/flux-iac/tf-runner` bundles it; plan files don't load
-across versions): `kubectl -n tofu get secret tfplan-default-<name> -o jsonpath='{.data.tfplan}' | base64 -d | gunzip > tfplan`.
+Never run `tofu apply` locally — the controller is the only writer to state. Validation, stored plans
+and client changes: `tofu-stack` skill.
 
 ## Bitwarden Secrets Manager
 
-`bws` is in the dev shell. It always needs `--server-url https://vault.bitwarden.eu` (the default
-is the US server). The machine-account token is in `tofu/tofu-bws`, which writes to project
-`94043aae-da1a-4c68-adac-b50700d2311a` (the project holding the OAuth2 client secrets). Read it
-into the environment without printing it; never put the token or a secret value in a command
-argument or output.
-
-List keys without dumping values:
-
-```bash
-export BWS_ACCESS_TOKEN=$(kubectl -n tofu get secret tofu-bws -o jsonpath='{.data.BWS_ACCESS_TOKEN}' | base64 -d)
-bws --server-url https://vault.bitwarden.eu secret list 94043aae-da1a-4c68-adac-b50700d2311a -o json \
-  | jq -r '.[] | [.id,.key,.note] | @tsv'
-```
-
-Create a secret, taking its value from an environment variable (e.g. read from a running pod):
-
-```bash
-VALUE=$(kubectl -n <namespace> exec deploy/<app> -- sh -c 'cat /path/to/config' | jq -r '.field')
-bws --server-url https://vault.bitwarden.eu secret create <key> "$VALUE" \
-  94043aae-da1a-4c68-adac-b50700d2311a --note "<what uses it>" -o json | jq -r '.id'
-```
-
-The printed UUID is the `remoteRef.key` for the app's `ExternalSecret`. Only create a secret when
-no existing Bitwarden entry holds the value: reuse the existing UUID otherwise. Secrets added by
-hand here are not in OpenTofu state; only the `oauth` stack's `bitwarden_secret` resources are.
+Secrets live in Bitwarden Secrets Manager (`vault.bitwarden.eu`), pulled by `ExternalSecret` through
+the `bitwarden-secretsmanager` `ClusterSecretStore` by opaque UUID `remoteRef.key`. Use the
+`bitwarden-secrets` skill for the tokens, project UUIDs, and the `bws` commands to list or create
+secrets. Only create a secret when no existing Bitwarden entry holds the value: reuse the existing
+UUID otherwise. Secrets added by hand are not in OpenTofu state; only the `oauth` stack's
+`bitwarden_secret` resources are.
 
 ## Renovate
 

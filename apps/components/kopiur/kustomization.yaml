@@ -6,3 +6,4 @@ resources:
   - ./restore.yaml
   - ./snapshotPolicy.yaml
   - ./snapshotSchedule.yaml
+  - ./moverNetworkPolicy.yaml

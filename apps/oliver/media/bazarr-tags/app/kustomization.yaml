@@ -6,6 +6,7 @@ kind: Kustomization
 resources:
   - ./externalSecret.yaml
   - ./helmRelease.yaml
+  - ./networkPolicy.yaml
 
 configMapGenerator:
   - name: bazarr-sync-tags

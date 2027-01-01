@@ -6,4 +6,5 @@ resources:
   - ./deployment.yaml
   - ./externalSecret.yaml
   - ./middleware.yaml
+  - ./networkPolicy.yaml
   - ./service.yaml

@@ -4,6 +4,7 @@ kind: Kustomization
 
 resources:
   - ./helmRelease.yaml
+  - ./networkPolicy.yaml
 
 configMapGenerator:
   - name: k8s-schemas

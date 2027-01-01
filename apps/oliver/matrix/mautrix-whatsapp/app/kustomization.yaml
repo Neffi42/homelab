@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./externalSecret.yaml
   - ./helmRelease.yaml
+  - ./networkPolicy.yaml
 configMapGenerator:
   - name: mautrix-whatsapp-configmap
     files:

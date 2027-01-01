@@ -1,0 +1,12 @@
+---
+# dufs only serves files: it opens no connection itself.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dufs-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dufs
+      app.kubernetes.io/instance: dufs
+  policyTypes: ["Egress"]

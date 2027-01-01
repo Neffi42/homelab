@@ -231,6 +231,37 @@ ClusterIssuer, external-secrets' ClusterSecretStore) as two separate Flux Kustom
   shared `cnpg-cluster`. No barman: Immich's nightly `pg_dumpall` lands in the `immich-data` PVC, which kopiur backs
   up together with the originals.
 
+### Workload hardening
+
+Every workload must get both hardening measures, not just new ones: a non-root security context and an egress
+NetworkPolicy. An app is not done until both are in place or an exception is listed below.
+
+- Non-root: pod `securityContext` with `runAsNonRoot: true`, explicit `runAsUser`/`runAsGroup` matching the volume
+  owner (`fsGroup` too when the app owns a PVC) and `seccompProfile: RuntimeDefault`; container `securityContext`
+  with `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, and `readOnlyRootFilesystem: true` when the
+  image tolerates it. Don't rely on the image's implicit user.
+- Egress: a `networkPolicy.yaml` in the app dir, listed in its `kustomization.yaml`, `policyTypes: ["Egress"]`,
+  selecting the pod by `app.kubernetes.io/name` and `app.kubernetes.io/instance` (multi-pod apps can use
+  `app.kubernetes.io/controller` or several documents in the same file). Allow only:
+  - DNS: `kube-system` namespace + `k8s-app: kube-dns`, port 53 UDP/TCP.
+  - in-cluster dependencies: Postgres via `cnpg-cluster-rw` reaches the primary pod, so select
+    `namespace: database` + `cnpg.io/cluster: cnpg-cluster` port 5432 (the `cnpg-pooler-rw` selector is only for
+    apps pointed at the pooler, e.g. forgejo); Dragonfly 6379; peer apps by pod selector and container port.
+  - public internet with the standard `0.0.0.0/0` `except`-private-ranges `ipBlock` on only the ports used (80/443,
+    or all ports when the protocol needs it, e.g. torrents/federation).
+  - `auth.neffi.fr` resolves to Traefik's LAN IP, so apps doing OIDC also need the Traefik pod explicitly
+    (`network` namespace, `app.kubernetes.io/name: traefik`, port 443), not just the public rule.
+  NFS mounts are done by the node kernel, not the pod, so they need no egress rule.
+  Pure servers and static frontends deny all egress (policy with no `egress` rules), like Kanidm and dufs.
+  `apps/components/oauth2-proxy` ships its own egress policy; don't copy it into each app.
+- Loopback traffic inside a pod is not affected by NetworkPolicy, and all containers in a pod share one policy.
+- Known non-root exceptions: `local-path-provisioner` (root on the host hostPath), `svclb-*` (k3s ServiceLB),
+  `gluetun` in the qbittorrent pod (`NET_ADMIN` + `/dev/net/tun`), and LinuxServer.io images (`bazarr`,
+  `prowlarr`, `radarr`, `sonarr`, `firefox`, qbittorrent's app container) which start s6 as root and drop to
+  `PUID`/`PGID`; making them non-root needs an image swap. `coredns`/`metrics-server` are k3s-owned. Add new
+  exceptions to this list instead of silently skipping the rule.
+- Validate with `flux build kustomization <name> --path <dir> --kustomization-file <ks.yaml> --dry-run`.
+
 ### Reusable Kustomize Components (`apps/components/`)
 
 Cross-cutting config that several apps need the same shape of (backups, auth sidecars, etc.) lives

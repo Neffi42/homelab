@@ -6,3 +6,4 @@ resources:
   - ./externalSecret.yaml
   - ./helmRelease.yaml
   - ./ingressRouteUDP.yaml
+  - ./networkPolicy.yaml

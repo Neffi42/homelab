@@ -32,7 +32,7 @@ spec:
           hass-oidc-auth:
             image: &image
               repository: ghcr.io/home-operations/home-assistant
-              tag: 2026.12.0@sha256:e637c3bf473647e851fbd6e59bb8600e80db2ebf09cc00769f5f789fa093020b
+              tag: 2026.12.4@sha256:1888e29a893b578dd3a2dc7ec9a01672f9a5b6cf59adeb4186a50be21b7e3e74
             command: ["/bin/bash", "-euc"]
             args:
               - |

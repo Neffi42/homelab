@@ -36,6 +36,13 @@ spec:
                   timeoutSeconds: 3
                   failureThreshold: 5
               readiness: *probe
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 25m

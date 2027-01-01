@@ -59,6 +59,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      app-local:
+        type: emptyDir
+        globalMounts:
+          - path: /app/.local
 
     # In-cluster only, for Prowlarr's indexer proxy: no route.
     service:

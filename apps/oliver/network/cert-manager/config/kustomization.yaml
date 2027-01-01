@@ -6,3 +6,4 @@ resources:
   - ./ociRepository.yaml
   - ./helmRelease.yaml
   - ./externalSecret.yaml
+  - ./networkPolicy.yaml

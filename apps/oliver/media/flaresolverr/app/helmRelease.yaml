@@ -28,6 +28,7 @@ spec:
             env:
               TZ: Europe/Paris
               LOG_LEVEL: info
+              HOME: /tmp
             probes:
               liveness: &probe
                 enabled: true

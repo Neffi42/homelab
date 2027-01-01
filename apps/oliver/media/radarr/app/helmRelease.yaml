@@ -10,6 +10,15 @@ spec:
     name: radarr
   interval: 1h
   values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
     controllers:
       radarr:
         annotations:
@@ -26,11 +35,9 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/linuxserver/radarr
-              tag: 7.0.3.10918-ls330@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda
+              repository: ghcr.io/home-operations/radarr
+              tag: 7.2.0.11156@sha256:fdb20f9fc00c36a098ba237c1d21e296e1234c8754ce07d828be164d19040b45
             env:
-              PUID: "1000"
-              PGID: "1000"
               TZ: Europe/Paris
               RADARR__POSTGRES__HOST: cnpg-cluster-rw.database.svc.cluster.local
               RADARR__POSTGRES__PORT: "5432"
@@ -48,6 +55,11 @@ spec:
             envFrom:
               - secretRef:
                   name: radarr
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             probes:
               liveness: &probe
                 enabled: true
@@ -89,6 +101,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       # Same mount path as qbittorrent, so download paths match and imports can hardlink.
       media:
         type: nfs

@@ -10,6 +10,15 @@ spec:
     name: sonarr
   interval: 1h
   values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
     controllers:
       sonarr:
         annotations:
@@ -26,11 +35,9 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/linuxserver/sonarr
-              tag: 4.0.20.3014-ls329@sha256:44b06045a98bc1f237b9ffefc4b28dab64cb29305e4a2a94875ae93b5224e4cc
+              repository: ghcr.io/home-operations/sonarr
+              tag: 5.0.0.3250@sha256:9a52797ff6fab7948b1b36bb11873d118b48484100d7f8e512f71db742965fcf
             env:
-              PUID: "1000"
-              PGID: "1000"
               TZ: Europe/Paris
               SONARR__POSTGRES__HOST: cnpg-cluster-rw.database.svc.cluster.local
               SONARR__POSTGRES__PORT: "5432"
@@ -45,6 +52,11 @@ spec:
             envFrom:
               - secretRef:
                   name: sonarr
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             probes:
               liveness: &probe
                 enabled: true
@@ -86,6 +98,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       # Same mount path as qbittorrent, so download paths match and imports can hardlink.
       media:
         type: nfs

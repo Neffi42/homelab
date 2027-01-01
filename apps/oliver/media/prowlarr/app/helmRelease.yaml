@@ -10,6 +10,15 @@ spec:
     name: prowlarr
   interval: 1h
   values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
     controllers:
       prowlarr:
         annotations:
@@ -32,11 +41,9 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/linuxserver/prowlarr
-              tag: 3.1.0.5799-ls172@sha256:425932f2e287921add8ce5378730de5120e4375f697006d948f1cd6abc209f67
+              repository: ghcr.io/home-operations/prowlarr
+              tag: 3.2.1.5871@sha256:7c632a95c5a5d131c7df5a448eb022b7d4c0634836bea2196efae24fbdce16dc
             env:
-              PUID: "1000"
-              PGID: "1000"
               TZ: Europe/Paris
               PROWLARR__POSTGRES__HOST: cnpg-cluster-rw.database.svc.cluster.local
               PROWLARR__POSTGRES__PORT: "5432"
@@ -51,6 +58,11 @@ spec:
             envFrom:
               - secretRef:
                   name: prowlarr
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             probes:
               liveness: &probe
                 enabled: true
@@ -92,6 +104,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
 
     route:
       app:

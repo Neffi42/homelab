@@ -10,6 +10,15 @@ spec:
     name: bazarr
   interval: 1h
   values:
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
     controllers:
       bazarr:
         annotations:
@@ -27,15 +36,23 @@ spec:
                   cp /seed/config.yaml /config/config/config.yaml
                   chown -R 1000:1000 /config/config
                 fi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
         containers:
           app:
             image:
-              repository: ghcr.io/linuxserver/bazarr
-              tag: v1.6.3-ls378@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa
+              repository: ghcr.io/home-operations/bazarr
+              tag: 1.6.3@sha256:5afbb62d26aab61e98f0e238176d0d0e06618c17f48e02a7c201262de2bfe1a9
             env:
-              PUID: "1000"
-              PGID: "1000"
               TZ: Europe/Paris
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             probes:
               liveness: &probe
                 enabled: true
@@ -77,6 +94,10 @@ spec:
         size: 1Gi
         globalMounts:
           - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       seed:
         type: secret
         name: bazarr-seed

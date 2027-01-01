@@ -20,6 +20,9 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+        # renderD128 on oliver is root:render (GID 105), mode 0660.
+        supplementalGroups:
+          - 105
     controllers:
       immich:
         strategy: Recreate
@@ -29,7 +32,7 @@ spec:
           app:
             image: &serverImage
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+              tag: v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
             env:
               TZ: Europe/Paris
               IMMICH_CONFIG_FILE: /config/immich.json
@@ -80,12 +83,12 @@ spec:
       machine-learning:
         enabled: true
         strategy: Recreate
-        # CPU-only on oliver, always available: the workstation node is on demand only.
+        # OpenVINO on oliver's Intel iGPU; always available, the workstation node is on demand only.
         containers:
           app:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91
+              tag: v4.0.1-openvino@sha256:c2134c95f5c721825a799852f27be7399bbb3fe84744425dc24ee9c998017ff4
             env:
               TZ: Europe/Paris
             probes:
@@ -270,7 +273,8 @@ spec:
       # Downloaded models only: re-fetched from Hugging Face after a restart.
       ml-cache:
         type: emptyDir
-        sizeLimit: 4Gi
+        # v4 ML v2 models are larger than v3's; the old 1.7 GiB cache outgrew 4 GiB.
+        sizeLimit: 8Gi
         advancedMounts:
           machine-learning:
             app:
@@ -281,6 +285,20 @@ spec:
           valkey:
             app:
               - path: /data
+      # Intel N100 QuickSync decoding/encoding for oliver's transcodes (.claude/skills/immich-ml).
+      dri:
+        type: hostPath
+        hostPath: /dev/dri
+        hostPathType: Directory
+        advancedMounts:
+          immich:
+            app:
+              - path: /dev/dri
+                readOnly: true
+          machine-learning:
+            app:
+              - path: /dev/dri
+                readOnly: true
     service:
       immich:
         controller: immich

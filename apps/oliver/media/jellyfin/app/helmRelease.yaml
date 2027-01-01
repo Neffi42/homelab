@@ -24,6 +24,18 @@ spec:
       runAsGroup: 1000
       seccompProfile:
         type: RuntimeDefault
+      # renderD128 on oliver is root:render (GID 105), mode 0660.
+      supplementalGroups:
+        - 105
+    volumes:
+      - name: dri
+        hostPath:
+          path: /dev/dri
+          type: Directory
+    volumeMounts:
+      - name: dri
+        mountPath: /dev/dri
+        readOnly: true
     securityContext:
       allowPrivilegeEscalation: false
       capabilities:

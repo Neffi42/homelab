@@ -135,3 +135,35 @@ radarr:
         - trash_id: a3ac6af01d78e4f21fcb75f601ac96df  # [Unwanted] Unwanted Formats
       skip:
         - d9cc9a504e5ede6294c8b973aad4f028  # [Streaming Services] General
+
+    # Browser playback: prefer H.264/AAC so Jellyfin Web direct-plays instead of transcoding.
+    custom_formats:
+      - trash_ids:
+          - 2899d84dc9372de3408e6d8cc18e9666  # x264
+        score: 30
+        assign_scores_to:
+          - trash_id: 500ecc23572575511fd81893777d1e06  # [French MULTi.VF] HD Bluray + WEB
+          - trash_id: d1d67249d3890e49bc12e275d989a7e9  # HD Bluray + WEB
+      - trash_ids:
+          - 240770601cc226190c367ef59aba7463  # AAC
+        score: 30
+        assign_scores_to:
+          - trash_id: 500ecc23572575511fd81893777d1e06
+          - trash_id: d1d67249d3890e49bc12e275d989a7e9
+      - trash_ids:
+          - 1c1a4c5e823891c75bc50380a6866f73  # DTS
+          - dcf3ec6938fa32445f590a4da84256cd  # DTS-HD MA
+          - 3cafb66171b47f226146a0770576870f  # TrueHD
+          - 496f355514737f7d83bf7aa4d24f8169  # TrueHD ATMOS
+        score: -20
+        assign_scores_to:
+          - trash_id: 500ecc23572575511fd81893777d1e06
+          - trash_id: d1d67249d3890e49bc12e275d989a7e9
+      - trash_ids:
+          - c2998bd0d90ed5621d8df281e839436e  # DD
+          - 185f1dd7264c4562b9022d963ac37424  # DD+
+          - 1af239278386be2919e1bcee0bde047e  # DD+ ATMOS
+        score: -10
+        assign_scores_to:
+          - trash_id: 500ecc23572575511fd81893777d1e06
+          - trash_id: d1d67249d3890e49bc12e275d989a7e9

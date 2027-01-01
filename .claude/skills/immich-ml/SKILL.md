@@ -12,10 +12,10 @@ k3s-agent service stays disabled, so it never joins on boot. While it is up, it 
   main `immich` pod on oliver is API-only and transcoding uses NVENC. While it is down, the main pod
   runs jobs again next to `immich-worker-pi`, and transcoding is software-only.
 
-Immich ML (smart search, faces, OCR) is always on: `immich-machine-learning` runs the CPU image on
-oliver, independent of the workstation node. For an ML backfill, the user runs Smart Search, Face
-Detection and OCR with "Missing" in Administration → Jobs. The models download from Hugging Face on
-the first job.
+Immich ML (smart search, faces, OCR) is always on: `immich-machine-learning` runs the OpenVINO image
+on oliver's Intel N100 iGPU (`/dev/dri` mounted, render group 105), independent of the workstation
+node. For an ML backfill, the user runs Smart Search, Face Detection and OCR with "Missing" in
+Administration → Jobs. The models download from Hugging Face on the first job.
 
 Three lines in the `immich` Flux Kustomization's `postBuild.substitute`
 (`apps/oliver/photos/immich/ks.yaml`) drive the workstation worker. Change only these lines. Their
@@ -25,7 +25,7 @@ defaults (`:=` in the manifests) are the "node down" values, so a removed line f
 |---|---|---|
 | `IMMICH_WORKSTATION_WORKER` | `"4"` | `"0"` |
 | `IMMICH_SERVER_WORKERS` | `api` | `api,microservices` |
-| `IMMICH_FFMPEG_ACCEL` | `nvenc` | `disabled` |
+| `IMMICH_FFMPEG_ACCEL` | `nvenc` | `qsv` |
 
 - `IMMICH_WORKSTATION_WORKER`: the worker's `replicas`. A worker left above `"0"` on a missing node
   stays Pending, and the next HelmRelease upgrade times out. Each replica is an
@@ -34,8 +34,14 @@ defaults (`:=` in the manifests) are the "node down" values, so a removed line f
   lever on GPU use. Consumer NVIDIA cards allow 8 NVENC sessions at once.
 - `IMMICH_SERVER_WORKERS`: `IMMICH_WORKERS_INCLUDE` of the main `immich` pod. `api` frees oliver's CPU
   for uploads and Postgres. Left at `api` with the node down, only the Pi processes jobs.
-- `IMMICH_FFMPEG_ACCEL`: `ffmpeg.accel` in `app/externalSecret.yaml`, shared by every instance. With
-  `nvenc`, the instances without a GPU fail twice per video before software encoding (two `ERROR` lines).
+- `IMMICH_FFMPEG_ACCEL`: `ffmpeg.accel` in `app/externalSecret.yaml`, shared by every instance.
+  `qsv` uses oliver's Intel N100 iGPU: `/dev/dri` is mounted in the `immich` pod and the pods carry
+  supplemental group 105 (`render` on oliver). With `nvenc`, the instances without a GPU fail twice
+  per video before software encoding (two `ERROR` lines).
+
+The `ffmpeg.accel` setting is global to every instance: `immich`'s `qsv` on oliver and the workstation's
+`nvenc` are switched together by the table above. Immich ML uses OpenVINO on the same N100 iGPU as
+Jellyfin's QSV transcoding and Immich's own transcodes; expect contention on the single media engine.
 
 The worker needs `nfs-utils` on this host (the kubelet runs `mount.nfs`), and needs this host's LAN IP
 (`192.168.1.22`) in oliver's `/etc/exports.d/immich.exports` and `ufw` rules (`.claude/CLAUDE.md`, NFS).

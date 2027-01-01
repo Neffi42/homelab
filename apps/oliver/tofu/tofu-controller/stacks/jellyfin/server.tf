@@ -27,11 +27,18 @@ resource "jellyfin_networking_configuration" "this" {
 }
 
 resource "jellyfin_encoding_configuration" "this" {
-  hardware_acceleration_type = "none"
-  enable_hardware_encoding   = true
-  enable_subtitle_extraction = true
-  allow_hevc_encoding        = false
-  allow_av1_encoding         = false
+  # Intel N100 QuickSync: decodes HEVC/VP9/AV1 and encodes H.264, which browsers play.
+  hardware_acceleration_type             = "qsv"
+  qsv_device                             = "/dev/dri/renderD128"
+  enable_hardware_encoding               = true
+  enable_throttling                      = true
+  enable_intel_low_power_h264_hw_encoder = true
+  enable_subtitle_extraction             = true
+  allow_hevc_encoding                    = false
+  allow_av1_encoding                     = false
+  hardware_decoding_codecs               = ["h264", "hevc", "mpeg2video", "vc1", "vp8", "vp9", "av1"]
+  enable_decoding_color_depth10_hevc     = true
+  enable_decoding_color_depth10_vp9      = true
 }
 
 resource "jellyfin_branding_configuration" "this" {

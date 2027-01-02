@@ -4,7 +4,7 @@ terraform {
   required_providers {
     seerr = {
       source  = "registry.opentofu.org/josh-archer/seerr"
-      version = "2.5.2"
+      version = "2.5.3"
     }
   }
 
